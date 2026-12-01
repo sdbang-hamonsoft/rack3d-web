@@ -1674,3 +1674,13 @@ FMS `facility-status` API 는 그대로 남지만 rack3d 는 호출하지 않는
 - 두 GLB 모두 `cache-control: public, max-age=15552000`, `cf-cache-status: DYNAMIC`.
 - 옛 번들 `index-DOk4z-q6.js` 는 공개 URL 200(`cf-cache-status: HIT`), 쿼리로 우회하면 404(`MISS`) — 원본에는 없다(퍼지 안 함).
 - **못 한 것**: FMS 레이아웃 팔레트에 에어컨 종류가 아직 없어 `AIRCON` 오브젝트를 배치할 수 없다 — 실제 화면에 에어컨 모델이 나오는지는 확인하지 못했다(FMS 팔레트 신설 뒤 확인). 로그인 뒤 기존 화면(항온항습기 등) 육안 확인도 하지 않았다.
+
+## 11-52. nginx 기반 이미지 판 고정 `nginx:1.31.10-alpine` — 코드 반영, 이미지 미빌드 (2026-12-01, netis-fms E129 요청)
+
+netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 1.31.9 이상으로 요구. NETIS FMS 1.7.0 설치판의
+`rack3d-web:main-b9d0ddc` 는 nginx **1.31.8** — 1.31.9 보안 공지 10건 대상이고, 1.31.9 도 CVE-2026-132779(ssl_early_data)라 **1.31.10 이상** 필요.
+
+- `Dockerfile` 실행 단계 `FROM nginx:alpine` → **`FROM nginx:1.31.10-alpine`**. Docker Hub 에 태그 존재 확인(2026-12-01). 앱 코드 변경 없음.
+- 원인: 떠다니는 `nginx:alpine` 태그 + 빌드 서버 캐시 → 빌드 시점·서버에 따라 옛 판이 들어갔다. 판을 박아 재현 가능하게 했다.
+- **남은 것**: buru-ext 이미지 빌드·태그 전달·데모 반영은 rack3d 방에서 사용자 승인 후. CI `~/cicd/rack3d/build.yml` 의 `--pull` 추가는 서버 파일이라 이 커밋에 없다(판을 박았으니 필수는 아님 — 같은 태그가 재발행될 때만 의미).
+- 빌드 후 확인: `docker run --rm --entrypoint nginx <이미지> -v` → `nginx/1.31.10`, `docker image inspect -f '{{.Config.Env}}'` 의 `NGINX_VERSION=1.31.10`. 새 태그·digest 는 이 절에 덧붙인다.
