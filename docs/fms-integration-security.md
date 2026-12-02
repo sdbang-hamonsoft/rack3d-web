@@ -1700,3 +1700,34 @@ netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 
   에이전트 쪽 ssh 가 30분 한도로 끊겨 플레이북 출력은 잃었고, 원격 플레이북은 끝까지 돌았다. 결과는 위처럼 레지스트리·이미지로 직접 확인했다.
 - 검증용으로 받은 이미지는 buru-ext 에서 `docker rmi` 로 지웠다(플레이북도 빌드 뒤 지운다).
 - **남은 것**: 태그 `main-62ff2f0`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달. 데모 롤아웃은 별도 결정(`deploy.sh main-62ff2f0`, 되돌리기 `deploy.sh main-b9d0ddc`).
+
+## 11-53. nginx 1.31.10 이미지 데모 롤아웃 `main-62ff2f0` (2026-12-02, 사용자 승인)
+
+§11-52 에서 빌드·푸시해 둔 이미지를 데모 서버(fms.burunet.co.kr)에 내보냈다. **새로 빌드하지 않았다.** 변경은 기반 이미지 `nginx:1.31.10-alpine` 고정뿐이고 앱 코드는 같다.
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-62ff2f0` |
+| 빌드된 커밋 | `62ff2f011572b96fc7da40289d1450ecb02d401a`(§11-52 에서 buru-ext `build-cache/main` HEAD 로 확인). 롤아웃 시점 `origin/main` 은 `a5ee6c8` 이고 그 사이 차이는 문서 3개뿐 |
+| digest | `sha256:773203cf17ba44ca017812e4fccad16e09491cdee8b9acddc17336fae44ee5cd` — 레지스트리 매니페스트 HEAD 와 새 파드 imageID 가 같음 |
+| 직전 운영본 | `main-b9d0ddc` (`sha256:4435e209…7451f530`, nginx/1.31.8) |
+| generation / revision | 20 → 21, Ready 1/1, 재시작 0, 새 파드 `rack3d-web-7c4d9bb64b-46mdk` 기동 2026-12-02 01:09:44Z. 옛 파드는 정상 종료 |
+| nginx | 파드 안 `nginx -v` → `nginx version: nginx/1.31.10` (롤아웃 전 같은 명령 → `nginx/1.31.8`) |
+| 되돌리기 | `ssh buru-ext '~/cicd/rack3d/deploy.sh main-b9d0ddc'` |
+
+- 절차: `ssh buru-ext '~/cicd/rack3d/deploy.sh main-62ff2f0'`(태그 명시). 플레이북 `ok=3 changed=2 failed=0`, `rollout status` → `successfully rolled out`. `.latest_build_tag` 는 `main-62ff2f0` 그대로(운영본과 같다).
+- 공개 경로 응답과 sha256(파드 안 `/usr/share/nginx/html` 파일과 모두 일치):
+
+  | 경로 | 코드 | 바이트 | sha256 |
+  |---|---|---|---|
+  | `/rack3d/` (`index.html`) | 200 | 602 | `1643a9b5…f8a70348` |
+  | `/rack3d/assets/index-b3QEkFUy.js` | 200 | 1,315,029 | `a8a7a7a2…63809c4b` |
+  | `/rack3d/assets/index-BDrqMZTp.css` | 200 | 81,627 | `863a8460…405ac34f` |
+  | `/rack3d/models/objects/aircon.glb?v=17` | 200 | 264,192 | `f1ce8579…b921b48e` (= `git show HEAD:` 원본) |
+
+  `index.html` 이 참조하는 번들은 `index-b3QEkFUy.js`·`index-BDrqMZTp.css` 로 직전 운영본과 같은 파일명·같은 해시(앱 코드 무변경과 일치). JS·CSS 는 쿼리로 Cloudflare 캐시를 우회해 받았다(`cf-cache-status: MISS`).
+- 보안 응답 헤더: 위 4개 응답 모두 `deploy/nginx/security-headers.conf` 의 6종(`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `Permissions-Policy`, `Content-Security-Policy`)이 conf 와 같은 값으로 붙었다. `Cache-Control` 은 `index.html` `no-cache`, JS·CSS·GLB `public, max-age=15552000`.
+- `Server` 헤더: 공개 응답은 `server: cloudflare`(판 노출 없음). 오리진(파드 안 `wget -S http://127.0.0.1/rack3d/`)은 `Server: nginx` — `server_tokens off` 로 판이 드러나지 않는다.
+- 파드 로그 최근 200줄에 `emerg|error|warn|crit` 없음.
+- **못 한 것**: FMS 로그인 뒤 화면 육안 확인은 하지 않았다(자동화 밖). 앱 코드가 같아 화면 차이는 없을 것으로 보지만 확인한 것은 아니다.
+- **남은 것**: 태그 `main-62ff2f0`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달(§11-52).
