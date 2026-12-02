@@ -1772,3 +1772,13 @@ netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 
 - 파드 로그 최근 200줄에 `emerg|error|warn|crit` 0건.
 - **못 한 것**: ①trivy 스캔 — buru-ext 에 `aquasec/trivy` 이미지도 `trivy` 바이너리도 없어(새로 받지 말라는 지시) 하지 않았다. HIGH 6건 해소는 libxml2 판(r5)으로만 확인했다. ②FMS 로그인 뒤 화면 육안 확인(자동화 밖).
 - **남은 것**: 태그 `main-0ce5fe5`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달.
+
+## 11-55. OpenSSL·busybox 하한 추가 (2026-12-02, netis-fms E131 요청 — 1.7.2 설치판 전제)
+
+trivy DB 가 2026-12-02T07:01 갱신되면서 `nginx:1.31.10-alpine` 기반에 HIGH 7건이 새로 잡혔다(FMS 화면 이미지에서 실측, `main-0ce5fe5` 도 같은 기반):
+libssl3·libcrypto3 3.5.9-r1 — CVE-2026-107494(→3.5.10-r0)·CVE-2026-124709(→3.5.9-r2),
+busybox·busybox-binsh·ssl_client 1.37.0-r31 — CVE-2026-140044(→1.37.0-r32). NETIS FMS 설치판 조립 게이트가 OpenSSL HIGH 를 막아 1.7.2 조립이 멈춘다.
+
+- `Dockerfile` 의 libxml2 하한 줄에 `libssl3>=3.5.10-r0` `libcrypto3>=3.5.10-r0` `busybox>=1.37.0-r32` `busybox-binsh>=1.37.0-r32` `ssl_client>=1.37.0-r32` 추가. 하한이라 고친 판이 없으면 빌드 실패. 앱 코드 변경 없음.
+- Alpine v3.24 main x86_64 APKINDEX 에 위 판 모두 있음(2026-12-02 확인: libssl3/libcrypto3 3.5.10-r0, busybox/busybox-binsh/ssl_client 1.37.0-r32, libxml2 2.13.9-r5).
+- 남은 것: buru-ext 이미지 빌드·레지스트리 푸시(사용자 승인 필요), 데모 롤아웃 여부는 사용자 판단. 이 방 맥에는 도커가 없어 로컬 빌드 검증은 못 했다.
