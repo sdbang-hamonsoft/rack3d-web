@@ -91,6 +91,13 @@ ssh buru-ext 'ansible-playbook -i "localhost," ~/cicd/rack3d/build.yml \
   -e "image_name=rack3d-web git_repo=https://github.com/sdbang-hamonsoft/rack3d-web.git target_branch=main"'
 ```
 
+**빌드가 오래 걸릴 수 있다 — 출력을 서버 파일로 남겨라.** 2026-12-02 빌드(`main-62ff2f0`)는 같은 시각
+netis-fms 빌드와 겹쳐 디스크 I/O 가 포화돼 **약 48분** 걸렸다(평소보다 훨씬 길다). buru-ext 도커는 buildx 가 없는
+레거시 빌더라 진행 상황이 안 보인다. 에이전트의 ssh 가 시간 한도로 끊기면 플레이북은 원격에서 끝까지 돌지만
+**출력은 사라진다.** 그래서 `nohup ... > ~/cicd/rack3d/build-<sha>.log 2>&1 &` 로 띄우고 로그를 읽는 편이 낫다.
+끝났는지는 `.latest_build_tag` 갱신 시각과 레지스트리 태그 목록으로 본다(`pgrep -f` 로 볼 때는 ssh 명령줄에
+같은 문자열이 들어가 자기 자신이 걸리지 않게 조심).
+
 우회했으면 **빌드된 커밋을 반드시 대조한다** — 다른 것을 빌드해 놓고 성공으로 착각하기 쉽다:
 
 ```bash

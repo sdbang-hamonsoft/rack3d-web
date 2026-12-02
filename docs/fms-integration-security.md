@@ -1675,7 +1675,7 @@ FMS `facility-status` API 는 그대로 남지만 rack3d 는 호출하지 않는
 - 옛 번들 `index-DOk4z-q6.js` 는 공개 URL 200(`cf-cache-status: HIT`), 쿼리로 우회하면 404(`MISS`) — 원본에는 없다(퍼지 안 함).
 - **못 한 것**: FMS 레이아웃 팔레트에 에어컨 종류가 아직 없어 `AIRCON` 오브젝트를 배치할 수 없다 — 실제 화면에 에어컨 모델이 나오는지는 확인하지 못했다(FMS 팔레트 신설 뒤 확인). 로그인 뒤 기존 화면(항온항습기 등) 육안 확인도 하지 않았다.
 
-## 11-52. nginx 기반 이미지 판 고정 `nginx:1.31.10-alpine` — 코드 반영, 이미지 미빌드 (2026-12-01, netis-fms E129 요청)
+## 11-52. nginx 기반 이미지 판 고정 `nginx:1.31.10-alpine` — 이미지 빌드·푸시 `main-62ff2f0`, 롤아웃 안 함 (2026-12-01~02, netis-fms E129 요청)
 
 netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 1.31.9 이상으로 요구. NETIS FMS 1.7.0 설치판의
 `rack3d-web:main-b9d0ddc` 는 nginx **1.31.8** — 1.31.9 보안 공지 10건 대상이고, 1.31.9 도 CVE-2026-132779(ssl_early_data)라 **1.31.10 이상** 필요.
@@ -1684,3 +1684,19 @@ netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 
 - 원인: 떠다니는 `nginx:alpine` 태그 + 빌드 서버 캐시 → 빌드 시점·서버에 따라 옛 판이 들어갔다. 판을 박아 재현 가능하게 했다.
 - **남은 것**: buru-ext 이미지 빌드·태그 전달·데모 반영은 rack3d 방에서 사용자 승인 후. CI `~/cicd/rack3d/build.yml` 의 `--pull` 추가는 서버 파일이라 이 커밋에 없다(판을 박았으니 필수는 아님 — 같은 태그가 재발행될 때만 의미).
 - 빌드 후 확인: `docker run --rm --entrypoint nginx <이미지> -v` → `nginx/1.31.10`, `docker image inspect -f '{{.Config.Env}}'` 의 `NGINX_VERSION=1.31.10`. 새 태그·digest 는 이 절에 덧붙인다.
+
+**빌드·레지스트리 푸시 (2026-12-02, 사용자 승인 "빌드·레지스트리 푸시만") — k8s 롤아웃 안 함**
+
+- 이미지 `10.1.20.21:5000/rack3d-web:main-62ff2f0`, digest `sha256:773203cf17ba44ca017812e4fccad16e09491cdee8b9acddc17336fae44ee5cd`
+  (레지스트리 매니페스트 HEAD 와 `docker inspect` RepoDigests 일치). 이미지 ID `sha256:1e0d2f68…5047b431a`, 생성 2026-12-02 09:54 KST.
+- 빌드된 커밋: buru-ext `build-cache/main` HEAD `62ff2f011572b96fc7da40289d1450ecb02d401a` = `origin/main`.
+- `docker run --rm --entrypoint nginx <이미지> -v` → `nginx version: nginx/1.31.10`. `.Config.Env` → `NGINX_VERSION=1.31.10`(`NJS_VERSION=1.0.2`). 이미지 안 `nginx -t` 통과.
+- 앱 번들은 `assets/index-b3QEkFUy.js` — 현재 라이브(`main-b9d0ddc`)와 같은 파일명(앱 코드 무변경과 일치).
+- 레지스트리 태그 목록에 `main-62ff2f0` 존재. **`:latest` 도 같은 digest 로 옮겨졌다**(빌드 플레이북이 항상 함께 푸시한다).
+- **`~/cicd/rack3d/.latest_build_tag` 가 `main-b9d0ddc` → `main-62ff2f0` 으로 바뀌었다** — 이제 인자 없는 `deploy.sh` 는 이 이미지를 내보낸다. 되돌리지 않았다(지시대로).
+- 운영 Deployment `rack3d/rack3d-web` 은 여전히 `main-b9d0ddc`(파드 1/1 Ready, 2026-11-10 기동, generation 20) — 읽기만 했다.
+- 절차: `build.sh` 대신 `deploy/README.md` 의 익명 우회(`ansible-playbook ... build.yml`, 공개 저장소 주소). 빌드는 약 48분 걸렸다 —
+  같은 시각 netis-fms 백엔드 빌드가 함께 돌아 디스크 I/O 가 포화(PSI io full avg300 68.8%, iowait 43~65%)였다. 그 사이
+  에이전트 쪽 ssh 가 30분 한도로 끊겨 플레이북 출력은 잃었고, 원격 플레이북은 끝까지 돌았다. 결과는 위처럼 레지스트리·이미지로 직접 확인했다.
+- 검증용으로 받은 이미지는 buru-ext 에서 `docker rmi` 로 지웠다(플레이북도 빌드 뒤 지운다).
+- **남은 것**: 태그 `main-62ff2f0`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달. 데모 롤아웃은 별도 결정(`deploy.sh main-62ff2f0`, 되돌리기 `deploy.sh main-b9d0ddc`).
