@@ -1796,4 +1796,4 @@ busybox·busybox-binsh·ssl_client 1.37.0-r31 — CVE-2026-140044(→1.37.0-r32)
 
 - 빌드: `deploy/README.md` 익명 우회(`build.yml` 공개 URL), 로그 `~/cicd/rack3d/build-26a4ce7.log`, 플레이북 `ok=10 changed=7 failed=0`.
 - ⚠️ `.latest_build_tag` = `main-26a4ce7` — 데모 운영본(`main-0ce5fe5`)과 다르다. 인자 없는 `deploy.sh` 는 이 이미지를 내보낸다.
-- trivy 는 rack3d 쪽 미실행(buru-ext 에 없음) — netis-fms 조립 쪽에서 실행.
+- trivy 는 rack3d 쪽 미실행(buru-ext 에 없음). netis-fms 조립 쪽 결과(2026-12-02 회신): `aquasec/trivy:0.76.2`, DB 2026-12-02T07:01:58, `--scanners vuln --pkg-types os --severity HIGH,CRITICAL` → **HIGH 0 · CRITICAL 0**. NETIS FMS 1.7.2 설치판에 `rack3d-web:1.7.2`(rack3d_commit `26a4ce7`)로 들어갔다.
