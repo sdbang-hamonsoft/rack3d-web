@@ -1732,7 +1732,7 @@ netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 
 - **못 한 것**: FMS 로그인 뒤 화면 육안 확인은 하지 않았다(자동화 밖). 앱 코드가 같아 화면 차이는 없을 것으로 보지만 확인한 것은 아니다.
 - **남은 것**: 태그 `main-62ff2f0`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달(§11-52).
 
-## 11-54. libxml2 하한 `>=2.13.9-r5` — 코드 반영, 이미지 미빌드 (2026-12-02, netis-fms E130 요청)
+## 11-54. libxml2 하한 `>=2.13.9-r5` — 빌드·데모 롤아웃 `main-0ce5fe5` (2026-12-02, netis-fms E130 요청)
 
 1.7.1 VM QA 에서 `main-62ff2f0` 안 libxml2 가 2.13.9-r3(기반 `nginx:1.31.10-alpine` 소속), trivy HIGH 6건
 (CVE-2026-86138/86139/86140/86142/86143 → r4, CVE-2026-11979 → r5). nginx 가 xslt 모듈을 싣지 않아 실위험은 없으나
@@ -1740,4 +1740,35 @@ netis-fms 요청(E129): 고객사(현대오토에버)가 컨테이너 nginx 를 
 
 - `Dockerfile` 서빙 단계 `FROM` 다음에 `RUN apk add --no-cache 'libxml2>=2.13.9-r5'`. 하한이라 고친 판이 없으면 빌드 실패. USER 전환 줄 없음(root). 앱 코드 변경 없음.
 - Alpine v3.24 저장소에 `2.13.9-r5` 존재 확인(2026-12-02).
-- **남은 것**: buru-ext 이미지 빌드·레지스트리 푸시(사용자 승인 후). 확인: `nginx -v` → 1.31.10, `apk info -v libxml2` → 2.13.9-r5 이상, 가능하면 trivy HIGH/CRITICAL(os) 0건. 태그·digest 는 이 절에 덧붙인다.
+- ~~남은 것: buru-ext 이미지 빌드·레지스트리 푸시~~ → 아래 §11-54-1 에서 빌드·롤아웃까지 했다.
+
+### 11-54-1. 이미지 빌드·데모 롤아웃 `main-0ce5fe5` (2026-12-02, 사용자 승인 "빌드 + 데모 교체")
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-0ce5fe5` (`:latest` 도 같은 digest) |
+| 빌드된 커밋 | `0ce5fe58349416fcc53769ca80781cf8157ae77b` — buru-ext `build-cache/main` HEAD 로 확인, `origin/main` 과 같음(로컬 `rev-list` `0 0`) |
+| digest | `sha256:31e2a15a58f7a6da4aa38678d7d167423fdd2dc7ebdfb2fea44fe34645cb2f32` — 레지스트리 매니페스트 HEAD 와 새 파드 imageID 가 같음 |
+| 직전 운영본 | `main-62ff2f0` (`sha256:773203cf…e44ee5cd`, libxml2 2.13.9-r3) |
+| generation / revision | 21 → 22, Ready 1/1, 재시작 0, 새 파드 `rack3d-web-5877f8b867-9sdcr` 기동 2026-12-02 03:23:01Z. 옛 파드 `7c4d9bb64b-46mdk` 정상 종료 |
+| nginx | 이미지(`docker run`)·파드 안 모두 `nginx version: nginx/1.31.10` |
+| libxml2 | 이미지·파드 안 모두 `libxml2-2.13.9-r5`(`apk info -v \| grep ^libxml2`). Alpine 3.24.4 |
+| 되돌리기 | `ssh buru-ext '~/cicd/rack3d/deploy.sh main-62ff2f0'` (단, libxml2 r3 로 돌아간다) |
+
+- 빌드: 토큰 없이 공개 URL 로 `build.yml` 직접 실행(`deploy/README.md` 우회 경로), `nohup … > ~/cicd/rack3d/build-0ce5fe5.log`. 12:13 시작 → 12:21:05 `.latest_build_tag` = `main-0ce5fe5`, 플레이북 `ok=10 changed=7 failed=0`. 다른 빌드와 겹치지 않아 약 8분.
+- 배포: `ssh buru-ext '~/cicd/rack3d/deploy.sh main-0ce5fe5'`(태그 명시) → `ok=3 changed=2 failed=0`, `rollout status` → `successfully rolled out`.
+- ⚠️ `apk info -v libxml2` 처럼 **패키지 이름을 주면 설명·URL·크기만 나오고 판이 안 나온다.** 판은 `apk info -v | grep ^libxml2` 또는 `apk list -I libxml2` 로 본다.
+- 공개 경로 응답과 sha256(파드 안 `/usr/share/nginx/html` 파일과 모두 일치, 값은 §11-53 과 같음 — 앱 코드 무변경과 일치):
+
+  | 경로 | 코드 | 바이트 | sha256 |
+  |---|---|---|---|
+  | `/rack3d/` (`index.html`) | 200 | 602 | `1643a9b5…f8a70348` |
+  | `/rack3d/assets/index-b3QEkFUy.js` | 200 | 1,315,029 | `a8a7a7a2…63809c4b` |
+  | `/rack3d/assets/index-BDrqMZTp.css` | 200 | 81,627 | `863a8460…405ac34f` |
+  | `/rack3d/models/objects/aircon.glb?v=17` | 200 | 264,192 | `f1ce8579…b921b48e` (= `git show HEAD:` 원본) |
+
+  JS·CSS 는 쿼리로 Cloudflare 캐시를 우회(`cf-cache-status: MISS`).
+- 보안 응답 헤더: 4개 응답 모두 6종이 `deploy/nginx/security-headers.conf` 와 같은 값. `Cache-Control` 은 `index.html` `no-cache`, JS·CSS·GLB `public, max-age=15552000`. 공개 `server: cloudflare`.
+- 파드 로그 최근 200줄에 `emerg|error|warn|crit` 0건.
+- **못 한 것**: ①trivy 스캔 — buru-ext 에 `aquasec/trivy` 이미지도 `trivy` 바이너리도 없어(새로 받지 말라는 지시) 하지 않았다. HIGH 6건 해소는 libxml2 판(r5)으로만 확인했다. ②FMS 로그인 뒤 화면 육안 확인(자동화 밖).
+- **남은 것**: 태그 `main-0ce5fe5`(+digest)를 netis-fms 1.7.1 설치판 조립에 전달.
