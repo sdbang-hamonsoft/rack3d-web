@@ -4,7 +4,7 @@
 
 ## 할 일
 
-- [ ] 🛠 OpenSSL·busybox 하한 추가 (netis-fms E131, 1.7.2 설치판 전제, trivy HIGH 7건) — Dockerfile 반영·푸시 완료. 남은 것: buru-ext 빌드·레지스트리 푸시(사용자 승인), 데모 롤아웃 판단. 연동 문서 §11-55.
+- [ ] 🛠 OpenSSL·busybox 하한 추가 (netis-fms E131, 1.7.2 설치판 전제, trivy HIGH 7건) — `main-26a4ce7`(digest `sha256:a5e27757…7545fce`) 빌드·레지스트리 푸시, netis-fms 1.7.2 조립에 전달. 남은 것: 데모 롤아웃 판단(운영본 `main-0ce5fe5`). 연동 문서 §11-55.
 
 - [ ] 랙 `onClick` 은 같은 랙 위에서 드래그해도 상세가 열린다(기존 동작). 설비 쪽은 없어졌으니 랙만 남은 일이다.
 

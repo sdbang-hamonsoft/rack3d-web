@@ -1781,4 +1781,19 @@ busybox·busybox-binsh·ssl_client 1.37.0-r31 — CVE-2026-140044(→1.37.0-r32)
 
 - `Dockerfile` 의 libxml2 하한 줄에 `libssl3>=3.5.10-r0` `libcrypto3>=3.5.10-r0` `busybox>=1.37.0-r32` `busybox-binsh>=1.37.0-r32` `ssl_client>=1.37.0-r32` 추가. 하한이라 고친 판이 없으면 빌드 실패. 앱 코드 변경 없음.
 - Alpine v3.24 main x86_64 APKINDEX 에 위 판 모두 있음(2026-12-02 확인: libssl3/libcrypto3 3.5.10-r0, busybox/busybox-binsh/ssl_client 1.37.0-r32, libxml2 2.13.9-r5).
-- 남은 것: buru-ext 이미지 빌드·레지스트리 푸시(사용자 승인 필요), 데모 롤아웃 여부는 사용자 판단. 이 방 맥에는 도커가 없어 로컬 빌드 검증은 못 했다.
+- ~~남은 것: buru-ext 이미지 빌드·레지스트리 푸시~~ → 아래 §11-55-1. 데모 롤아웃 여부는 사용자 판단.
+
+### 11-55-1. 이미지 빌드·레지스트리 푸시 `main-26a4ce7` (2026-12-02, 사용자 승인 "진행해") — 데모 롤아웃 안 함
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-26a4ce7` (`:latest` 도 같은 digest) |
+| 빌드된 커밋 | `26a4ce773185f08cade1e862e10d71507207402e` — buru-ext `build-cache/main` HEAD, `origin/main` 과 같음 |
+| digest | `sha256:a5e2775720a1259df63bd0f41bcd20f1999b88049e84652b20b3a94d67545fce` (레지스트리 매니페스트 HEAD, pull 결과 같음) |
+| 패키지 | nginx 1.31.10, libssl3·libcrypto3 3.5.10-r0, busybox·busybox-binsh·ssl_client 1.37.0-r32, libxml2 2.13.9-r5. Alpine 3.24.4 |
+| `nginx -t` | syntax is ok / test is successful |
+| 데모 운영본 | 그대로 `main-0ce5fe5` |
+
+- 빌드: `deploy/README.md` 익명 우회(`build.yml` 공개 URL), 로그 `~/cicd/rack3d/build-26a4ce7.log`, 플레이북 `ok=10 changed=7 failed=0`.
+- ⚠️ `.latest_build_tag` = `main-26a4ce7` — 데모 운영본(`main-0ce5fe5`)과 다르다. 인자 없는 `deploy.sh` 는 이 이미지를 내보낸다.
+- trivy 는 rack3d 쪽 미실행(buru-ext 에 없음) — netis-fms 조립 쪽에서 실행.
