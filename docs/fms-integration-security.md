@@ -1830,3 +1830,21 @@ FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 �
 - 단위: `scripts/dev/activity.test.mjs` 8건 통과(입력 없으면 무신호, 첫 입력 즉시 lag 0, 30초 안 입력 → 30초 시점 트레일링 1회·lag, 연속 이동 5분 → 30초 간격 이하로 내려가지 않음, stop, 감시 이벤트 목록, 입력 필터). 기존 테스트 전부 통과, `tsc -b`·eslint 깨끗, `npm run build` 통과.
 - 헤드리스 Chrome + 스텁: 로드 후 입력 없는 동안(폴링 중) 신호 0. 스크립트 `dispatchEvent` 이동 → 신호 0. CDP 실제 이동 t0 → 즉시 `{"inputLagMs":0}`, t+5·t+10 이동과 t+12 같은 좌표 이동 → t+30 에 1회 `{"inputLagMs":19971}`(같은 좌표 이동이 무시됐음을 보여 준다), 이후 40초 무신호. `Content-Type: application/json`, Bearer 실림.
 - **못 한 것**: 실 FMS 에서 유휴를 켜고 «3D 탭만 조작하면 안 끊기고 손을 떼면 끊기는지» 종단 확인. 배포 뒤 데모에서 유휴를 짧게(1분 남짓) 두고 확인해야 한다.
+
+### 11-56-1. 이미지 빌드·데모 롤아웃 `main-f818e4e` (2026-12-08, 사용자 승인 (a) "빌드·푸시 + 데모 롤아웃") — NETIS FMS 1.7.4 용
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-f818e4e` (`:latest` 도 같은 digest) |
+| 빌드된 커밋 | `f818e4e06eb4f21e3c236cf192c4cd7975c713ea` — buru-ext `build-cache/main` HEAD = `origin/main` |
+| digest | `sha256:bca237089d6585dcb362275e8d2b83ceb021eb0719e23fa4576c30f319229c8c` — 레지스트리 매니페스트 HEAD 와 새 파드 imageID 가 같음 |
+| 패키지 | nginx 1.31.10, libssl3·libcrypto3 3.5.10-r0, busybox·busybox-binsh·ssl_client 1.37.0-r32, libxml2 2.13.9-r5, Alpine 3.24.4 (기반은 `main-26a4ce7` 과 같다) |
+| `nginx -t` | syntax is ok / test is successful |
+| 직전 운영본 | `main-0ce5fe5` (`sha256:31e2a15a…2f32`) |
+| generation | 22 → 23, 새 파드 `rack3d-web-68c4fb4d95-wdnph` 기동 2026-12-07T23:49:16Z, Ready 1/1, 재시작 0, 로그 최근 200줄 오류 0 |
+| 되돌리기 | `ssh buru-ext '~/cicd/rack3d/deploy.sh main-0ce5fe5'` (태그 필수 — `.latest_build_tag` 는 `main-f818e4e`) |
+
+- 빌드: `deploy/README.md` 익명 우회, 로그 `~/cicd/rack3d/build-f818e4e.log`, `ok=10 changed=7 failed=0`. 배포: `deploy.sh main-f818e4e`(태그 명시) `ok=3 changed=2 failed=0`, `successfully rolled out`.
+- 라이브: `/rack3d/` 200·602B, sha256 `eb383008…aea38f1` = 파드 안 `index.html`. 참조 번들 `index-BXagIhS7.js`(새 번들)·`index-BDrqMZTp.css`. JS 를 쿼리로 캐시 우회(`cf-cache-status: MISS`) 200, sha256 `b1461795…a215e8c` = 파드 안 파일, `auth/activity` 문자열 포함.
+- trivy 는 rack3d 쪽 미실행(buru-ext 에 없음) — NETIS FMS 1.7.4 조립 쪽에서.
+- **남은 것**: FMS 쪽에서 유휴 1분으로 3D 탭만 조작 → 안 끊김, 손 뗌 → 끊김 종단 실측.

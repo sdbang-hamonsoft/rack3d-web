@@ -4,7 +4,7 @@
 
 ## 할 일
 
-- [ ] 👀 (netis-fms E144, 2026-12-08) 3D 화면 활동 신호 `POST /api/auth/activity` — 구현·리뷰(🔴 없음, 🟡 사람 입력 필터 반영)·단위/헤드리스 검증 완료, 커밋·푸시. 남은 것: 이미지 빌드·데모 롤아웃(사용자 승인), 실 FMS 유휴 켠 종단 확인. 연동 문서 §11-56.
+- [ ] 🧪 (netis-fms E144, 2026-12-08) 3D 화면 활동 신호 `POST /api/auth/activity` — 구현·리뷰(🔴 없음, 🟡 사람 입력 필터 반영)·단위/헤드리스 검증 완료, 커밋·푸시. `main-f818e4e`(digest `sha256:bca23708…29c8c`) 빌드·푸시·데모 롤아웃 완료(2026-12-08), NETIS FMS 1.7.4 조립에 전달. 남은 것: FMS 쪽 유휴 1분 종단 실측 결과. 연동 문서 §11-56·§11-56-1.
 - [ ] ⬜ (netis-fms E139, 2026-12-03 통지) FMS `category` 에 `GATEWAY`(게이트웨이) 추가 — 확인 결과 깨짐 없음(카테고리는 원값 문자열로 집계·표시, 미지 값은 3D 에서 `standard-server` 형상, `src/rackLayouts.ts` `pickServerModel`). 지금은 SERVER·NETWORK·SENSOR 등 **모든 카테고리가 영문 원값**이라 `GATEWAY` 만 한글로 바꾸면 어긋난다. 카테고리 전체 한글 라벨(+아이콘·색)을 넣을지는 사용자 결정 — 넣으면 다음 설치판(1.7.3 은 `main-26a4ce7` 그대로).
 - [ ] 🛠 OpenSSL·busybox 하한 추가 (netis-fms E131, 1.7.2 설치판 전제, trivy HIGH 7건) — `main-26a4ce7`(digest `sha256:a5e27757…7545fce`) 빌드·레지스트리 푸시, netis-fms 1.7.2 설치판에 `rack3d-web:1.7.2` 로 들어감(trivy HIGH 0·CRITICAL 0). 남은 것: 데모 롤아웃 판단(운영본 `main-0ce5fe5`). 연동 문서 §11-55.
 
