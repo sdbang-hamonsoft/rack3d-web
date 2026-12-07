@@ -345,6 +345,16 @@ createServer((req, res) => {
   // 보호 API는 Bearer 없으면 401 — 토큰이 실제로 실리는지 검증한다(C1 흐름).
   if (!auth) return json(401, { code: 'UNAUTHORIZED', message: '인증이 필요합니다.' })
 
+  if (req.url === '/api/auth/activity' && req.method === 'POST') {
+    // E144 활동 신호 — 본문(`inputLagMs`)을 요청 로그에 남겨 30초 1회·트레일링을 확인한다.
+    let body = ''
+    req.on('data', (chunk) => { body += chunk })
+    req.on('end', () => {
+      log.push(`${Date.now()} activity body=${body} type=${req.headers['content-type'] ?? 'none'}`)
+      json(200, { idleTimeoutSeconds: null, idleRemainingSeconds: null })
+    })
+    return
+  }
   if (req.url === '/api/auth/me') {
     return json(200, {
       username: 'dev', name: '개발자', department: '인프라', email: 'dev@example.com',

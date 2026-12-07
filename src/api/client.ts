@@ -258,11 +258,16 @@ function isRetryablePath(path: string): boolean {
   return !NO_RETRY_PATHS.some((prefix) => path.startsWith(prefix))
 }
 
-async function rawRequest(method: string, path: string): Promise<Response> {
+async function rawRequest(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {}
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`
+  const init: RequestInit = { method, headers }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(body)
+  }
   try {
-    return await fetchWithTimeout(`${BASE_URL}${path}`, { method, headers })
+    return await fetchWithTimeout(`${BASE_URL}${path}`, init)
   } catch (error) {
     // fetch가 던지는 것은 네트워크 단절 또는 우리가 건 타임아웃뿐이다.
     // 원문 대신 고정 코드로 바꿔 올린다(C8).
@@ -288,8 +293,8 @@ async function readErrorCode(response: Response): Promise<string | null> {
  * (같은 오리진이라 `fetch` → `blob` 경로, §9 D4), 401 재시도·세션 파기·`ErrorResponse` 처리는
  * JSON 요청과 **한 글자도 다르면 안 된다.** 두 벌로 복제하면 한쪽만 고쳐지는 날이 온다.
  */
-async function requestResponse(method: string, path: string): Promise<Response> {
-  let response = await rawRequest(method, path)
+async function requestResponse(method: string, path: string, body?: unknown): Promise<Response> {
+  let response = await rawRequest(method, path, body)
 
   if (response.status === 401 && isRetryablePath(path)) {
     const refreshed = await tryRefresh()
@@ -299,7 +304,7 @@ async function requestResponse(method: string, path: string): Promise<Response> 
       // **그 반복은 무엇도 고치지 못한다**(끝난 세션은 재시도로 살아나지 않는다).
       // 여기서 세션을 파기해 폴링까지 멈춘다(C2·C12).
       // ⚠️ 근거는 레이트리밋이 아니다 — 조회·refresh 계열에 제한은 없다(§11-16).
-      response = await rawRequest(method, path)
+      response = await rawRequest(method, path, body)
       if (response.status === 401) {
         clearAccessToken()
         sessionExpiredHandler?.()
@@ -341,4 +346,8 @@ async function requestBlob(method: string, path: string): Promise<Blob> {
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   getBlob: (path: string) => requestBlob('GET', path),
+  /** JSON 본문을 보내고 응답 본문은 쓰지 않는 POST(활동 신호). 401·에러 처리는 GET 과 같다. */
+  post: async (path: string, body?: unknown): Promise<void> => {
+    await requestResponse('POST', path, body)
+  },
 }

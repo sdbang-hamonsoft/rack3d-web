@@ -95,6 +95,11 @@ for (const step of steps) {
     console.log(`### ${step.label ?? 'shot'}\n${step.shot}\n`)
     continue
   }
+  if (step.cdp) {
+    // 임의의 CDP 명령. 예: `Input.dispatchMouseEvent` — 스크립트 `dispatchEvent` 와 달리 isTrusted 인 실제 입력이다.
+    console.log(`### ${step.label ?? step.cdp}\n${JSON.stringify(await send(step.cdp, step.params ?? {}))}\n`)
+    continue
+  }
   const value = await evaluate(step.eval)
   console.log(`### ${step.label}\n${typeof value === 'string' ? value : JSON.stringify(value)}\n`)
 }

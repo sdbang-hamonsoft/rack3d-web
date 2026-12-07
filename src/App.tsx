@@ -17,7 +17,7 @@ import {
 } from './rackLayouts'
 import type { RackCacheEntry, SceneGrid, SceneObject, ScenePlacement } from './rackLayouts'
 import type { RackData, ServerData, ServerModel } from './rackLayouts'
-import { collectZones, fetchSidebar, fetchZoneFacilityStatus, fetchZoneLayout, fetchZoneRacks, fetchZoneUMaps, type ZoneSummary } from './api/fms'
+import { collectZones, fetchSidebar, fetchZoneFacilityStatus, fetchZoneLayout, fetchZoneRacks, fetchZoneUMaps, sendActivity, type ZoneSummary } from './api/fms'
 import type { AssetImageView, FacilityStatus, MeResponse, RackSummary, RackSeverity, RackUMap, ZoneLayout } from './api/types'
 import {
   PHOTO_DEMAND_FRONT,
@@ -31,6 +31,7 @@ import {
   type PhotoDemandInput,
 } from './assetPhotos'
 import { bootstrapSession, goToFmsLogin, goToFmsPasswordChange } from './api/session'
+import { startActivitySignal } from './api/activity'
 import { MANUAL_RETRY_COOLDOWN_MS, usePolledResource } from './hooks/usePolledResource'
 import {
   NO_VALUE,
@@ -2562,6 +2563,17 @@ function App() {
       setSession(result.status === 'authenticated' ? { status: 'ready', me: result.me } : { status: result.status === 'password-change' ? 'password-change' : 'expired' })
     })
   }, [])
+
+  /**
+   * E144 — 세션이 살아 있는 동안만 사람의 입력을 FMS 활동 신호로 보낸다(30초 1회 이하 + 트레일링).
+   * 실패는 삼킨다: 네트워크 오류로 신호 하나를 잃어도 다음 입력이 다시 보낸다. 401 은 client 가 처리한다.
+   */
+  useEffect(() => {
+    if (!sessionReady) return
+    return startActivitySignal((inputLagMs) => {
+      sendActivity(inputLagMs).catch(() => {})
+    })
+  }, [sessionReady])
 
   /**
    * C12 — 세션이 끝나면 자산 사진 캐시를 비운다.

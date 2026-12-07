@@ -23,6 +23,15 @@ export function fetchMe(): Promise<MeResponse> {
   return api.get<MeResponse>('/auth/me')
 }
 
+/**
+ * `POST /api/auth/activity` — 유휴 자동 로그아웃(E144)용 활동 신호. 사람의 입력이 있을 때만
+ * `activity.ts` 가 30초에 1번 이하로 부른다. 응답(`idleRemainingSeconds` 등)은 쓰지 않는다 — 경고창은 FMS 탭 몫.
+ */
+export function sendActivity(inputLagMs: number): Promise<void> {
+  const lag = Number.isFinite(inputLagMs) ? Math.max(0, Math.round(inputLagMs)) : 0
+  return api.post('/auth/activity', { inputLagMs: lag })
+}
+
 /** `GET /api/locations/sidebar` — 위치 트리(인증만 필요, 위치 스코프로 이미 필터됨). */
 export function fetchSidebar(): Promise<SidebarResponse> {
   return api.get<SidebarResponse>('/locations/sidebar')

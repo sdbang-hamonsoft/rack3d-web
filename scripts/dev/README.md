@@ -130,7 +130,8 @@ Chrome DevTools Protocol을 직접 쓰는 최소 클라이언트(의존성 0).
 > 실제로 `tsc`·`eslint`·단위 테스트를 전부 통과한 상태에서 무한 렌더가 나간 적이 있고,
 > 화면을 띄워보고서야 발견했다. 렌더 경로를 바꿨으면 반드시 띄워서 확인할 것.
 
-스텝은 `{eval}`(JS 실행) · `{wait}`(밀리초) · `{shot: '/절대경로.png'}`(화면 캡처) 셋이다.
+스텝은 `{eval}`(JS 실행) · `{wait}`(밀리초) · `{shot: '/절대경로.png'}`(화면 캡처) · `{cdp, params}`(임의 CDP 명령) 넷이다.
+실제 사람 입력(`isTrusted`)이 필요하면 `{cdp: 'Input.dispatchMouseEvent', params: {type: 'mouseMoved', x, y}}` 를 쓴다 — `dispatchEvent` 로 만든 이벤트는 활동 신호(E144)가 버린다.
 **3D 는 DOM 으로 확인되지 않는다** — 사진이 실제로 붙었는지, 무엇이 가렸는지는 떠 봐야 안다.
 
 헤드리스에서 WebGL 을 쓰려면 SwiftShader 를 켜야 한다. `--disable-gpu` 만 주면 캔버스가

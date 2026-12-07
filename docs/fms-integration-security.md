@@ -1797,3 +1797,36 @@ busybox·busybox-binsh·ssl_client 1.37.0-r31 — CVE-2026-140044(→1.37.0-r32)
 - 빌드: `deploy/README.md` 익명 우회(`build.yml` 공개 URL), 로그 `~/cicd/rack3d/build-26a4ce7.log`, 플레이북 `ok=10 changed=7 failed=0`.
 - ⚠️ `.latest_build_tag` = `main-26a4ce7` — 데모 운영본(`main-0ce5fe5`)과 다르다. 인자 없는 `deploy.sh` 는 이 이미지를 내보낸다.
 - trivy 는 rack3d 쪽 미실행(buru-ext 에 없음). netis-fms 조립 쪽 결과(2026-12-02 회신): `aquasec/trivy:0.76.2`, DB 2026-12-02T07:01:58, `--scanners vuln --pkg-types os --severity HIGH,CRITICAL` → **HIGH 0 · CRITICAL 0**. NETIS FMS 1.7.2 설치판에 `rack3d-web:1.7.2`(rack3d_commit `26a4ce7`)로 들어갔다.
+
+## 11-56. 활동 신호 `POST /api/auth/activity` — 유휴 자동 로그아웃 대응 (2026-12-08, netis-fms E144 요청)
+
+FMS 에 유휴 자동 로그아웃(보안요건 11번, 기본 꺼짐·기본 10분)이 들어갔다. FMS 는 **사람의 입력만** 활동으로 센다. rack3d 는 별도 SPA 라
+FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 사람도 유휴 시간 뒤 끊긴다. 같은 브라우저의 FMS 탭과 3D 탭은 리프레시 쿠키
+하나를 쓰는 한 세션이라, 3D 탭이 신호를 보내면 그 세션의 마지막 활동 시각이 갱신된다. 원문: netis-fms `docs/EPIC-E144-security-gaps.md` «rack3d 요청».
+
+**계약(FMS 제공)**
+
+| 항목 | 내용 |
+|---|---|
+| 요청 | `POST /api/auth/activity`, `Authorization: Bearer <액세스 토큰>`, 본문 선택 `{"inputLagMs": n}`(마지막 입력 뒤 지난 ms). 서버가 0~35초로 자르고 활동 시각을 과거 쪽으로만 옮긴다 |
+| 보낼 때 | 사람의 입력(`pointerdown`·`pointermove`·`keydown`·`wheel`·`touchstart`)이 있을 때만, 30초에 1번 이하. 30초 안의 입력은 30초가 되는 순간 한 번 더(트레일링). `scroll`·타이머·폴링·SSE·애니메이션은 활동이 아니다 |
+| 200 | `{"idleTimeoutSeconds", "idleRemainingSeconds"}`(유휴 꺼짐 등이면 null). rack3d 는 쓰지 않는다 — 경고창은 FMS 탭 몫 |
+| 401 | 세션 끝. 기존 경로 그대로(refresh 1회 → 실패 시 FMS `/login`) |
+| 상한 | 세션당 분당 6회 — 넘으면 200 으로 받되 기록하지 않는다 |
+
+**rack3d 구현**
+
+- `src/api/activity.ts` — `createActivityThrottle`(30초 스로틀 + 트레일링, `inputLagMs` 계산, 시계 `performance.now()`), `createInputFilter`,
+  `startActivitySignal`(창에 capture·passive 로 5종 입력 감시).
+- **사람 입력만 거른다(리뷰 반영)**: `isTrusted` 가 아닌 이벤트(스크립트 `dispatchEvent`)는 버린다. `pointermove` 는 화면 좌표가 직전과 같으면 버린다 —
+  RDP·KVM·일부 드라이버는 커서가 그대로여도 이동 이벤트를 보내고, 브라우저가 DOM 변경 때 커서 아래에서 이동 이벤트를 내기도 한다. 이를 세면 자리를 비운
+  관제 화면이 세션을 끝없이 살려 유휴 로그아웃이 무력해진다.
+- `src/api/client.ts` — `rawRequest`·`requestResponse` 에 선택 JSON 본문, `api.post`. 401 재시도 때 같은 본문을 다시 보낸다. GET·blob 경로는 그대로.
+- `src/api/fms.ts` — `sendActivity(inputLagMs)`. `src/App.tsx` — 세션이 `ready` 일 때만 감시를 걸고, 세션이 끝나면 떼고 트레일링 타이머도 멈춘다. 전송 실패는 삼킨다(다음 입력이 다시 보낸다).
+- 개발 도구: `scripts/dev/fms-stub.mjs` 에 `/api/auth/activity`(본문을 요청 로그에 남김), `scripts/dev/cdp.mjs` 에 `{cdp, params}` 스텝(실제 입력 `Input.dispatchMouseEvent`).
+
+**검증(2026-12-08)**
+
+- 단위: `scripts/dev/activity.test.mjs` 8건 통과(입력 없으면 무신호, 첫 입력 즉시 lag 0, 30초 안 입력 → 30초 시점 트레일링 1회·lag, 연속 이동 5분 → 30초 간격 이하로 내려가지 않음, stop, 감시 이벤트 목록, 입력 필터). 기존 테스트 전부 통과, `tsc -b`·eslint 깨끗, `npm run build` 통과.
+- 헤드리스 Chrome + 스텁: 로드 후 입력 없는 동안(폴링 중) 신호 0. 스크립트 `dispatchEvent` 이동 → 신호 0. CDP 실제 이동 t0 → 즉시 `{"inputLagMs":0}`, t+5·t+10 이동과 t+12 같은 좌표 이동 → t+30 에 1회 `{"inputLagMs":19971}`(같은 좌표 이동이 무시됐음을 보여 준다), 이후 40초 무신호. `Content-Type: application/json`, Bearer 실림.
+- **못 한 것**: 실 FMS 에서 유휴를 켜고 «3D 탭만 조작하면 안 끊기고 손을 떼면 끊기는지» 종단 확인. 배포 뒤 데모에서 유휴를 짧게(1분 남짓) 두고 확인해야 한다.
