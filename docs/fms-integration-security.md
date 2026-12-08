@@ -1847,4 +1847,7 @@ FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 �
 - 빌드: `deploy/README.md` 익명 우회, 로그 `~/cicd/rack3d/build-f818e4e.log`, `ok=10 changed=7 failed=0`. 배포: `deploy.sh main-f818e4e`(태그 명시) `ok=3 changed=2 failed=0`, `successfully rolled out`.
 - 라이브: `/rack3d/` 200·602B, sha256 `eb383008…aea38f1` = 파드 안 `index.html`. 참조 번들 `index-BXagIhS7.js`(새 번들)·`index-BDrqMZTp.css`. JS 를 쿼리로 캐시 우회(`cf-cache-status: MISS`) 200, sha256 `b1461795…a215e8c` = 파드 안 파일, `auth/activity` 문자열 포함.
 - trivy 는 rack3d 쪽 미실행(buru-ext 에 없음) — NETIS FMS 1.7.4 조립 쪽에서.
-- **남은 것**: FMS 쪽에서 유휴 1분으로 3D 탭만 조작 → 안 끊김, 손 뗌 → 끊김 종단 실측.
+- ~~남은 것: FMS 쪽 유휴 1분 종단 실측~~ → NETIS FMS 회신(2026-12-08):
+  - trivy(`aquasec/trivy` 0.76.2, buru-ext): OS 패키지 HIGH 0 · CRITICAL 0, libssl3/libcrypto3 3.5.10-r0, nginx 1.31.10 — FMS 1.7.4 설치판 게이트 통과(`rack3d_commit=f818e4e`).
+  - 종단 실측(1.7.4 설치판 VM, 유휴 1분): 3D 탭에서만 150초 마우스 이동·휠 → `activity` 30초 간격 5회(`inputLagMs` 포함), FMS 탭 0회 → 세션 유지. 입력을 멈추고 48초 뒤 IDLE 로그아웃(DB 마지막 활동 11:16:14 → 종료 11:17:15). 경고창은 FMS 탭에만(의도대로). 3D 탭 새로고침 → SESSION EXPIRED.
+  - 못 본 것: 키보드·터치 입력, 실제 랙 장면 조작(빈 장면에서 시험).

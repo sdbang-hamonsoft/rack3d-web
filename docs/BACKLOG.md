@@ -4,9 +4,7 @@
 
 ## 할 일
 
-- [ ] 🧪 (netis-fms E144, 2026-12-08) 3D 화면 활동 신호 `POST /api/auth/activity` — 구현·리뷰(🔴 없음, 🟡 사람 입력 필터 반영)·단위/헤드리스 검증 완료, 커밋·푸시. `main-f818e4e`(digest `sha256:bca23708…29c8c`) 빌드·푸시·데모 롤아웃 완료(2026-12-08), NETIS FMS 1.7.4 조립에 전달. 남은 것: FMS 쪽 유휴 1분 종단 실측 결과. 연동 문서 §11-56·§11-56-1.
 - [ ] ⬜ (netis-fms E139, 2026-12-03 통지) FMS `category` 에 `GATEWAY`(게이트웨이) 추가 — 확인 결과 깨짐 없음(카테고리는 원값 문자열로 집계·표시, 미지 값은 3D 에서 `standard-server` 형상, `src/rackLayouts.ts` `pickServerModel`). 지금은 SERVER·NETWORK·SENSOR 등 **모든 카테고리가 영문 원값**이라 `GATEWAY` 만 한글로 바꾸면 어긋난다. 카테고리 전체 한글 라벨(+아이콘·색)을 넣을지는 사용자 결정 — 넣으면 다음 설치판(1.7.3 은 `main-26a4ce7` 그대로).
-- [ ] 🛠 OpenSSL·busybox 하한 추가 (netis-fms E131, 1.7.2 설치판 전제, trivy HIGH 7건) — `main-26a4ce7`(digest `sha256:a5e27757…7545fce`) 빌드·레지스트리 푸시, netis-fms 1.7.2 설치판에 `rack3d-web:1.7.2` 로 들어감(trivy HIGH 0·CRITICAL 0). 남은 것: 데모 롤아웃 판단(운영본 `main-0ce5fe5`). 연동 문서 §11-55.
 
 - [ ] 랙 `onClick` 은 같은 랙 위에서 드래그해도 상세가 열린다(기존 동작). 설비 쪽은 없어졌으니 랙만 남은 일이다.
 
@@ -109,6 +107,8 @@
 
 ## 완료
 
+- [x] ✅ 2026-12-08 (netis-fms E144, 2026-12-08) 3D 화면 활동 신호 `POST /api/auth/activity` — 구현·리뷰(🔴 없음, 🟡 사람 입력 필터 반영)·단위/헤드리스 검증 완료, 커밋·푸시. `main-f818e4e`(digest `sha256:bca23708…29c8c`) 빌드·푸시·데모 롤아웃 완료(2026-12-08), NETIS FMS 1.7.4 조립에 전달. NETIS FMS 회신: trivy HIGH 0·CRITICAL 0, 1.7.4 설치판 게이트 통과(rack3d_commit `f818e4e`). 종단 실측(1.7.4 VM, 유휴 1분) — 3D 탭만 150초 마우스·휠 → 30초 간격 5회·세션 유지, 손 뗀 뒤 IDLE 로그아웃. 못 본 것: 키보드·터치, 실제 랙 장면 조작. 연동 문서 §11-56·§11-56-1.
+- [x] ✅ 2026-12-08 OpenSSL·busybox 하한 추가 (netis-fms E131, 1.7.2 설치판 전제, trivy HIGH 7건) — `main-26a4ce7`(digest `sha256:a5e27757…7545fce`) 빌드·레지스트리 푸시, netis-fms 1.7.2 설치판에 `rack3d-web:1.7.2` 로 들어감(trivy HIGH 0·CRITICAL 0). 데모에는 같은 기반의 `main-f818e4e`(E144)로 반영(2026-12-08). 연동 문서 §11-55.
 - [x] ✅ 2026-12-02 에어컨(AIRCON) 3D 모델 신규 — 사용자 첨부 도면 DC-AC-1200(1050×495×1880mm, `artifacts/reference/precision-ac-dc-ac-1200-sheet.png`). **항온항습기(CRAC)는 그대로 둔다**(사용자 정정). FMS 레이아웃 팔레트에 에어컨 종류가 없어 제안 타입 `AIRCON` 으로 준비 — 실배치는 FMS 팔레트 신설 필요. 구현·스텁 확인 완료(§16, `aircon.glb` 4,396 tris·258KB, 테스트 24·린트·빌드 통과), **사용자 모델 검수·FMS 팔레트 신설 여부 대기**. 운영 배포 `main-b9d0ddc` 완료(§11-51, 2026-11-10 — `aircon.glb` 라이브 200·264,192 B·sha256 git 일치, 번들 `MODEL_VERSION` 17·`AIRCON` 매핑 확인). 화면 표시는 FMS 팔레트 신설 뒤 확인.
   - ✅ 사용자 데모 화면 확인 완료(2026-12-02) — FMS `AIRCON` 팔레트(`main-1ce09e7`)·시험 배치 A구역 서버랙 (9,3).
 
