@@ -13,7 +13,6 @@ import type {
   MeResponse,
   RackSummary,
   RackUMap,
-  SidebarNode,
   SidebarResponse,
   ZoneLayout,
 } from './types'
@@ -159,46 +158,6 @@ export function fetchAssetPhoto(assetId: number, view: AssetImageView, sha256: s
   if (!path) return Promise.reject(new ApiError(NETWORK_ERROR_STATUS, 'INVALID_ASSET_ID'))
   const version = sha256 && SHA256_HEX.test(sha256) ? `&v=${encodeURIComponent(sha256)}` : ''
   return api.getBlob(`${path}/images/${view}?variant=texture${version}`)
-}
-
-// ── 사이드바 트리 → 전산실(ZONE) 목록 ────────────────────────────────────────
-
-/** 화면이 쓰는 전산실 1건. 값의 출처는 전부 FMS다(D1) — 여기서 임의 값을 만들지 않는다. */
-export type ZoneSummary = {
-  /** FMS `locations.id` — 이후 모든 ZONE 스코프 호출의 유일한 입력(C5). */
-  id: number
-  name: string
-  /** FMS `locations.code` — 미설정이면 null(화면에서 `—`). */
-  code: string | null
-  /** 상위 위치 경로(건물 > 층). 스코프 사용자면 보이는 조상까지만. */
-  path: string
-  /** 사이드바 트리에 실린 RACK 레이어 자식 수 — 등록된 랙 수. */
-  rackCount: number
-  /** 자기+후손 자산 수. **ASSET READ가 없으면 응답에서 빠지므로 null**(0이 아니다). */
-  totalAssetCount: number | null
-}
-
-/** 사이드바 트리를 훑어 ZONE 레이어 노드만 뽑는다. */
-export function collectZones(roots: SidebarNode[]): ZoneSummary[] {
-  const zones: ZoneSummary[] = []
-
-  const walk = (node: SidebarNode, ancestors: string[]) => {
-    if (node.layer === 'ZONE') {
-      zones.push({
-        id: node.id,
-        name: node.name,
-        code: node.code ?? null,
-        path: ancestors.join(' › '),
-        rackCount: node.children.filter((child) => child.layer === 'RACK').length,
-        totalAssetCount: node.totalAssetCount ?? null,
-      })
-      return // ZONE 아래는 RACK이라 더 내려갈 필요가 없다.
-    }
-    node.children.forEach((child) => walk(child, [...ancestors, node.name]))
-  }
-
-  roots.forEach((root) => walk(root, []))
-  return zones
 }
 
 // ── 에러 → 화면 상태 ─────────────────────────────────────────────────────────

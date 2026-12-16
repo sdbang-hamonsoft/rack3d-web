@@ -17,7 +17,8 @@ import {
 } from './rackLayouts'
 import type { RackCacheEntry, SceneGrid, SceneObject, ScenePlacement } from './rackLayouts'
 import type { RackData, ServerData, ServerModel } from './rackLayouts'
-import { collectZones, fetchSidebar, fetchZoneFacilityStatus, fetchZoneLayout, fetchZoneRacks, fetchZoneUMaps, sendActivity, type ZoneSummary } from './api/fms'
+import { fetchSidebar, fetchZoneFacilityStatus, fetchZoneLayout, fetchZoneRacks, fetchZoneUMaps, sendActivity } from './api/fms'
+import { ambiguousZoneIds, collectZones, filterZones, groupZones, type ZoneSummary } from './zoneDirectory'
 import type { AssetImageView, FacilityStatus, MeResponse, RackSummary, RackSeverity, RackUMap, ZoneLayout } from './api/types'
 import {
   PHOTO_DEMAND_FRONT,
@@ -1547,6 +1548,7 @@ function SplashScreen({
 
 /**
  * 전산실 선택 화면. 목록은 netis-fms `GET /api/locations/sidebar`에서 온다(D1).
+ * 최상위 위치별로 묶어 카드로 보여준다 — 순서는 FMS 위치 트리 그대로다.
  * 로딩·실패·빈 목록을 각각 구분해 보여준다 — 빈 화면을 정상으로 오인하지 않게(R7).
  */
 function DataCenterLobby({
@@ -1579,6 +1581,19 @@ function DataCenterLobby({
     ? facilities.reduce((total, zone) => total + (zone.totalAssetCount ?? 0), 0)
     : null
 
+  const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  // 고를 것이 하나뿐이면 검색칸을 내지 않는다. 칸이 안 보일 때 남은 검색어가 목록을 거르면 안 된다.
+  const searchable = facilities.length > 1 && !failure
+  const searching = searchable && query.trim().length > 0
+  const shownZones = searching ? filterZones(facilities, query) : facilities
+  const groups = groupZones(shownZones)
+  // 검색 중에도 지역의 전체 수를 함께 보여준다 — 걸러진 수만 적으면 지역 규모로 읽힌다.
+  const regionTotals = new Map(groupZones(facilities).map((group) => [group.region?.id ?? null, group.zones.length]))
+  const ambiguousIds = ambiguousZoneIds(facilities)
+  // 상위 위치가 아예 없는 현장이면 묶음 제목 없이 카드만 낸다(전체 합계가 이미 위에 있다).
+  const hasRegions = facilities.some((zone) => zone.region !== null)
+
   return (
     <main className="lobby-shell" data-theme={theme}>
       <div className="lobby-glow lobby-glow-one" />
@@ -1602,26 +1617,52 @@ function DataCenterLobby({
         <ThemeToggle theme={theme} onToggle={onToggleTheme} className="lobby-theme-toggle" />
       </header>
 
-      <section className="lobby-content">
+      <section className="lobby-content facility-picker">
         <div className="lobby-intro">
           <div>
             <p className="section-index">01 / SELECT FACILITY</p>
             <h2>전산실을 선택하세요</h2>
             <p>인프라 현황을 확인하고 관리할 전산실을 선택하면<br />3D 랙 모니터링 화면으로 이동합니다.</p>
           </div>
-          <dl className="fleet-summary">
-            <div><dt>FACILITIES</dt><dd>{zones ? String(facilities.length).padStart(2, '0') : NO_VALUE}</dd></div>
-            <div><dt>TOTAL RACKS</dt><dd>{zones ? totalRacks : NO_VALUE}</dd></div>
-            {/*
-              ⚠️ 이 수는 상단바 `IN RACKS`와 **모집단이 다르다**. 여기는 사이드바
-              `totalAssetCount`(ZONE 서브트리 전체 — 랙 밖에 놓인 CRAC·UPS·배전반까지 포함)이고,
-              상단바는 랙 안 자산만이다. 같은 `ASSETS` 라벨을 쓰면 들어갔을 때 수가 줄어든 것이
-              오류로 읽힌다 — §11-10에서 시작해 MOUNTED/IN RACK까지 나눈 그 문제의 세 번째 모집단이다.
-            */}
-            <div title="전산실(ZONE) 전체 자산 — 랙 밖에 놓인 CRAC·UPS·배전반 포함">
-              <dt>ZONE ASSETS</dt><dd>{totalAssets ?? NO_VALUE}</dd>
-            </div>
-          </dl>
+          <div className="lobby-intro-side">
+            <dl className="fleet-summary">
+              <div><dt>FACILITIES</dt><dd>{zones ? String(facilities.length).padStart(2, '0') : NO_VALUE}</dd></div>
+              <div><dt>TOTAL RACKS</dt><dd>{zones ? totalRacks : NO_VALUE}</dd></div>
+              {/*
+                ⚠️ 이 수는 상단바 `IN RACKS`와 **모집단이 다르다**. 여기는 사이드바
+                `totalAssetCount`(ZONE 서브트리 전체 — 랙 밖에 놓인 CRAC·UPS·배전반까지 포함)이고,
+                상단바는 랙 안 자산만이다. 같은 `ASSETS` 라벨을 쓰면 들어갔을 때 수가 줄어든 것이
+                오류로 읽힌다 — §11-10에서 시작해 MOUNTED/IN RACK까지 나눈 그 문제의 세 번째 모집단이다.
+              */}
+              <div title="전산실(ZONE) 전체 자산 — 랙 밖에 놓인 CRAC·UPS·배전반 포함">
+                <dt>ZONE ASSETS</dt><dd>{totalAssets ?? NO_VALUE}</dd>
+              </div>
+            </dl>
+            {searchable && (
+              <div className="asset-search-field lobby-search">
+                <span className="asset-search-icon" aria-hidden="true" />
+                <input
+                  ref={searchInput}
+                  value={query}
+                  type="search"
+                  placeholder="전산실 이름 · 코드 · 지역 검색"
+                  aria-label="전산실 이름, 코드 또는 지역 이름 검색"
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query && (
+                  <button
+                    className="asset-search-clear"
+                    type="button"
+                    onClick={() => { setQuery(''); searchInput.current?.focus() }}
+                    aria-label="검색어 지우기"
+                  >×</button>
+                )}
+              </div>
+            )}
+            <span className="sr-only" role="status" aria-live="polite">
+              {searching ? `전산실 ${shownZones.length}곳을 찾았습니다` : ''}
+            </span>
+          </div>
         </div>
 
         {loading && !zones ? (
@@ -1636,34 +1677,54 @@ function DataCenterLobby({
             조회할 수 있는 전산실이 없습니다. {productName}에서 위치 조회 범위를 확인하세요.
           </p>
         ) : (
-          <div className="facility-list">
-            {facilities.map((zone, index) => (
-              <button
-                className="facility-card"
-                key={zone.id}
-                type="button"
-                onClick={() => onSelect(zone)}
-                onPointerEnter={preloadSceneAssets}
-                onFocus={preloadSceneAssets}
-              >
-                <span className="facility-number">{String(index + 1).padStart(2, '0')}</span>
-                <span className="facility-main">
-                  <span className="facility-heading">
-                    <span className="facility-code">{zone.code ?? NO_VALUE}</span>
-                  </span>
-                  <strong>{zone.name}</strong>
-                  <small>{zone.path || NO_VALUE}</small>
-                </span>
-                <span className="facility-metrics">
-                  <span><small>RACKS</small><strong>{String(zone.rackCount).padStart(2, '0')}</strong></span>
-                  <span title="전산실 전체 자산 — 랙 밖 설비(CRAC·UPS 등) 포함">
-                    <small>ZONE ASSETS</small>
-                    <strong>{zone.totalAssetCount === null ? NO_VALUE : zone.totalAssetCount}</strong>
-                  </span>
-                </span>
-                <span className="facility-enter" aria-hidden="true">ENTER <i>→</i></span>
-              </button>
-            ))}
+          <div className="facility-regions">
+            {groups.length === 0 && (
+              <p className="lobby-state">
+                «{query.trim()}»에 맞는 전산실이 없습니다. 전산실 이름·코드·지역 이름으로 찾을 수 있습니다.
+              </p>
+            )}
+            {groups.map((group) => {
+              const headingId = `facility-region-${group.region?.id ?? 'none'}`
+              return (
+                <section
+                  className="facility-region"
+                  key={group.region?.id ?? 'none'}
+                  aria-labelledby={hasRegions ? headingId : undefined}
+                >
+                  {hasRegions && (
+                    <header className="facility-region-heading">
+                      <h3 id={headingId}>{group.region?.name ?? '기타 전산실'}</h3>
+                      <p>
+                        {searching
+                          ? `전산실 ${regionTotals.get(group.region?.id ?? null)}곳 중 ${group.zones.length}곳`
+                          : `전산실 ${group.zones.length}곳 · 랙 ${group.rackCount}대`}
+                      </p>
+                    </header>
+                  )}
+                  <div className="facility-list">
+                    {group.zones.map((zone) => {
+                      const detail = [zone.subPath, ambiguousIds.has(zone.id) ? zone.code : null].filter(Boolean).join(' · ')
+                      return (
+                        <button
+                          className="facility-card"
+                          key={zone.id}
+                          type="button"
+                          onClick={() => onSelect(zone)}
+                          onPointerEnter={preloadSceneAssets}
+                          onFocus={preloadSceneAssets}
+                        >
+                          <strong>{zone.name}</strong>
+                          {detail && <small>{detail}</small>}
+                          <span className="facility-metrics" title="자산은 전산실 전체 — 랙 밖 설비(CRAC·UPS 등) 포함">
+                            랙 {zone.rackCount} · 자산 {zone.totalAssetCount ?? NO_VALUE}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })}
           </div>
         )}
       </section>

@@ -321,6 +321,52 @@ const extraZones = Array.from({ length: EXTRA_ZONES }, (_, i) => ({
   sortOrder: 2 + i, totalAssetCount: 0, children: [],
 }))
 
+/**
+ * `LOBBY=<값>` — 전산실 선택 화면의 위치 트리 모양(지역별 묶음 확인용).
+ * regions: 최상위 5곳·전산실 16곳 · flat: 전산실이 전부 루트(조회 범위가 전산실 단위인 사용자)
+ * mixed: 최상위 1곳 + 루트 전산실 · no-asset: regions 인데 자산 조회 권한 없음 · empty: 전산실 없음 · single: 전산실 1곳
+ */
+const LOBBY = process.env.LOBBY ?? ''
+const LOBBY_REGIONS = [
+  ['인천', [['연구동 8층 (기계실)', 'ICN-08', 23, 13, '연구동'], ['연구동 9층 (UPS실)', 'ICN-09', 3, 12, '연구동'], ['원료백본실', null, 1, 6], ['별관백본실', null, 1, 6], ['주강백본실', null, 1, 6]]],
+  ['포항', [['포항메인전산실', 'POH-01', 16, 13], ['봉강전산실', 'POH-02', 7, 12]]],
+  ['당진', [['통제센터3층데이터센터', 'DJN-01', 30, 22, '3층'], ['지원센터4층통신실', 'DJN-02', 2, 5, '4층'], ['1냉연통신실', null, 1, 4], ['2냉연통신실', null, 1, 4], ['연구소1층통신실', null, 2, 5]]],
+  ['순천', [['본관2층전산실', 'SCN-01', 4, 8]]],
+  ['예산', [['1공장기계실', null, 1, 4], ['2공장전산실', null, 2, 6], ['3공장전산실', null, 2, 6]]],
+]
+/** 자산 조회 권한이 없으면 FMS 는 자산 수 키를 **빼고** 보낸다(0 이 아니다). */
+const withoutAssetCounts = (node) => {
+  const rest = { ...node, children: node.children.map(withoutAssetCounts) }
+  delete rest.totalAssetCount
+  return rest
+}
+function lobbyRoots() {
+  let id = 3000
+  const roots = LOBBY_REGIONS.map(([name, zones]) => {
+    const region = { id: ++id, layer: 'BUILDING', name, sortOrder: 0, totalAssetCount: 0, children: [] }
+    zones.forEach(([zoneName, code, rackCount, assets, floor]) => {
+      const node = {
+        id: ++id, layer: 'ZONE', name: zoneName, ...(code ? { code } : {}), sortOrder: 0, totalAssetCount: assets,
+        children: Array.from({ length: rackCount }, (_, i) => ({ id: ++id, layer: 'RACK', name: `R${i + 1}`, sortOrder: i, children: [] })),
+      }
+      region.totalAssetCount += assets
+      if (!floor) { region.children.push(node); return }
+      let parent = region.children.find((child) => child.layer === 'FLOOR' && child.name === floor)
+      if (!parent) { parent = { id: ++id, layer: 'FLOOR', name: floor, sortOrder: 0, totalAssetCount: 0, children: [] }; region.children.push(parent) }
+      parent.children.push(node)
+    })
+    return region
+  })
+  const rootZones = roots.slice(1, 4).flatMap((region) => region.children).filter((node) => node.layer === 'ZONE')
+  // 이름이 같은 두 곳 — 부모가 조회 범위 밖이면 생긴다. 카드에 코드가 붙어야 구분된다.
+  if (LOBBY === 'flat') return [...rootZones, { ...rootZones[0], id: ++id, code: 'POH-99' }]
+  if (LOBBY === 'mixed') return [roots[0], ...rootZones]
+  if (LOBBY === 'no-asset') return roots.map(withoutAssetCounts)
+  if (LOBBY === 'empty') return [{ ...roots[0], children: [] }]
+  if (LOBBY === 'single') return [roots[3]]
+  return roots
+}
+
 let blockedOnce = false
 const log = []
 createServer((req, res) => {
@@ -367,6 +413,7 @@ createServer((req, res) => {
   }
   if (req.url === '/api/locations/sidebar') {
     if (SCENARIO === 'hang') return // 응답하지 않는다 — 클라이언트 타임아웃 확인용
+    if (LOBBY) return json(200, { allLocations: true, roots: lobbyRoots() })
     return json(200, {
       allLocations: true,
       roots: [{ id: 1, layer: 'BUILDING', name: '본사', code: 'HQ', sortOrder: 0, totalAssetCount: 15,

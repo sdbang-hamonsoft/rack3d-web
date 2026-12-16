@@ -520,7 +520,14 @@ kbd { font-size: 13px; }
 .lobby-system-status { margin-left: auto; display: flex; align-items: center; gap: 9px; color: #66829a; font: 700 9px/1 ui-monospace, monospace; letter-spacing: .12em; }
 .lobby-system-status i { width: 7px; height: 7px; border-radius: 50%; background: #2ce77d; box-shadow: 0 0 12px #2ce77d; animation: pulse 1.7s infinite; }
 .lobby-content { width: min(1240px, calc(100% - 48px)); margin: auto; padding: 64px 0 56px; }
+/* 전산실 선택은 위로 붙인다 — 세로 가운데 정렬이면 검색으로 목록이 줄 때마다 검색칸이 움직인다. */
+.lobby-content.facility-picker { margin-top: 0; }
 .lobby-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; margin-bottom: 40px; }
+.lobby-intro-side { display: grid; gap: 12px; }
+.lobby-search { grid-template-columns: 18px minmax(0, 1fr) auto; height: 42px; }
+.lobby-search input { font-family: inherit; letter-spacing: 0; }
+.lobby-search input::placeholder { color: #7f98ad; }
+.lobby-search .asset-search-clear:focus-visible { outline: 2px solid #2cbdf9; border-radius: 3px; }
 .section-index { margin: 0 0 14px; color: #42c8ff; font: 700 9px/1 ui-monospace, monospace; letter-spacing: .18em; }
 .lobby-intro h2 { margin: 0 0 14px; color: #f5f9fd; font-size: clamp(30px, 4vw, 48px); font-weight: 620; letter-spacing: -.04em; }
 .lobby-intro > div > p:last-child { margin: 0; color: #7690a7; font-size: 13px; line-height: 1.7; }
@@ -529,31 +536,18 @@ kbd { font-size: 13px; }
 .fleet-summary div:last-child { border-right: 0; }
 .fleet-summary dt { color: #587189; font: 700 8px/1 ui-monospace, monospace; letter-spacing: .12em; }
 .fleet-summary dd { margin: 8px 0 0; color: #eaf5ff; font: 500 23px/1 ui-monospace, monospace; }
-.facility-list { display: grid; gap: 6px; }
-.facility-card { position: relative; width: 100%; min-height: 64px; display: grid; grid-template-columns: 40px minmax(260px, 1fr) auto 70px; align-items: center; gap: 18px; padding: 10px 18px; overflow: hidden; border: 1px solid #25394d; border-radius: 4px; background: linear-gradient(100deg, #0d1b28ef, #0a1722d9); color: inherit; text-align: left; cursor: pointer; transition: border-color .22s ease, background .22s ease, transform .22s ease, box-shadow .22s ease; }
-.facility-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: #2cbdf9; opacity: 0; box-shadow: 0 0 18px #2cbdf9; transition: opacity .22s ease; }
-.facility-card:hover, .facility-card:focus-visible { border-color: #3b7d9e; background: linear-gradient(100deg, #102434f5, #0b1b28ea); box-shadow: 0 8px 22px #0004, inset 0 0 40px #1cb9fa09; transform: translateX(3px); outline: none; }
-.facility-card:hover::before, .facility-card:focus-visible::before { opacity: 1; }
-.facility-number { align-self: stretch; display: flex; align-items: center; justify-content: center; border-right: 1px solid #263a4e; color: #405b72; font: 500 12px/1 ui-monospace, monospace; }
-.facility-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.facility-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-.facility-code { color: #45caff; font: 700 9px/1 ui-monospace, monospace; letter-spacing: .15em; }
-.facility-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid #225d43; border-radius: 2px; background: #0b2a1b; color: #36db7d; font: 700 7px/1 ui-monospace, monospace; letter-spacing: .08em; }
-.facility-status i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-.facility-status.attention { border-color: #755625; background: #2b210d; color: #ffc247; }
-.facility-main > strong { max-width: 100%; overflow: hidden; color: #edf6ff; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; font-weight: 620; letter-spacing: -.02em; }
-.facility-main > small { max-width: 100%; margin-top: 2px; overflow: hidden; color: #688197; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.facility-description { margin-top: 13px; overflow: hidden; color: #7f98ad; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.facility-metrics { display: grid; grid-template-columns: repeat(4, minmax(68px, 1fr)); gap: 10px; }
-.facility-metrics > span { min-width: 70px; display: flex; flex-direction: column; gap: 5px; padding-left: 14px; border-left: 1px solid #263a4e; }
-.facility-metrics small { color: #526d84; font: 700 7px/1 ui-monospace, monospace; letter-spacing: .12em; }
-.facility-metrics strong { color: #dceaf6; font: 500 14px/1 ui-monospace, monospace; }
-.facility-metrics em { margin-left: 2px; color: #657e94; font-size: 9px; font-style: normal; }
-.facility-metrics .has-alert strong { color: #ff5268; text-shadow: 0 0 10px #ff294555; }
-.facility-enter { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 10px; border-left: 1px solid #263a4e; color: #526e85; font: 700 8px/1 ui-monospace, monospace; letter-spacing: .12em; transition: color .2s ease; }
-.facility-enter i { font-size: 19px; font-style: normal; transition: transform .2s ease; }
-.facility-card:hover .facility-enter { color: #51ccff; }
-.facility-card:hover .facility-enter i { transform: translateX(4px); }
+.facility-regions { display: grid; gap: 34px; }
+.facility-regions .lobby-state { margin: 0; overflow-wrap: anywhere; }
+.facility-region-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #24384d; }
+.facility-region-heading h3 { min-width: 0; margin: 0; color: #f3f9ff; font-size: 18px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.facility-region-heading p { margin: 0; color: #7f98ad; font-size: 12px; }
+.facility-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.facility-card { min-width: 0; min-height: 74px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 16px; border: 1px solid #25394d; border-radius: 4px; background: linear-gradient(100deg, #0d1b28ef, #0a1722d9); color: inherit; font-family: inherit; text-align: left; cursor: pointer; transition: border-color .22s ease, background .22s ease, box-shadow .22s ease; }
+.facility-card:hover { border-color: #3b7d9e; background: linear-gradient(100deg, #102f42, #0d2433); box-shadow: 0 8px 22px #0004; }
+.facility-card:focus-visible { border-color: #2cbdf9; background: linear-gradient(100deg, #102f42, #0d2433); outline: 2px solid #2cbdf9; outline-offset: 2px; }
+.facility-card > strong { max-width: 100%; color: #edf6ff; font-size: 15px; font-weight: 620; line-height: 1.35; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.facility-card > small { max-width: 100%; color: #7f98ad; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.facility-metrics { margin-top: auto; color: #8fa9bd; font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .lobby-footer { min-height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(24px, 5vw, 72px); border-top: 1px solid #1d2f41; color: #3e586f; font: 700 8px/1 ui-monospace, monospace; letter-spacing: .14em; }
 
 @media (max-width: 720px) {
@@ -599,13 +593,8 @@ kbd { font-size: 13px; }
   .lobby-content { width: calc(100% - 30px); padding: 36px 0; }
   .lobby-intro { display: block; margin-bottom: 26px; }
   .lobby-intro br { display: none; }
-  .fleet-summary { margin-top: 24px; }
+  .lobby-intro-side { margin-top: 24px; }
   .fleet-summary div { min-width: 0; flex: 1; padding: 12px; }
-  .facility-card { grid-template-columns: 28px 1fr; gap: 6px 12px; padding: 10px 12px; }
-  .facility-metrics { grid-column: 2; width: 100%; grid-template-columns: repeat(4, 1fr); margin-top: 2px; }
-  .facility-metrics > span { min-width: 0; padding-left: 8px; }
-  .facility-enter { display: none; }
-  .facility-description { max-width: 100%; }
   .lobby-footer { padding: 0 20px; }
   .splash-company-brand { top: 18px; width: min(210px, 58vw); padding: 8px 12px; }
   .splash-emblem { width: 88px; height: 88px; margin-bottom: 28px; }
@@ -866,28 +855,24 @@ kbd { font-size: 13px; }
 [data-theme="light"] .rack3d-mark { border-color: #8eb0c1; background: linear-gradient(145deg, #ffffff, #dfeef4); box-shadow: inset 0 0 20px #28bff414, 0 0 20px #49627320; }
 [data-theme="light"] .lobby-header h1,
 [data-theme="light"] .lobby-intro h2,
-[data-theme="light"] .fleet-summary dd,
-[data-theme="light"] .facility-main > strong,
-[data-theme="light"] .facility-metrics strong { color: #193244; }
+[data-theme="light"] .fleet-summary dd { color: #193244; }
 [data-theme="light"] .lobby-system-status,
-[data-theme="light"] .lobby-intro > div > p:last-child,
-[data-theme="light"] .facility-main > small,
-[data-theme="light"] .facility-description,
-[data-theme="light"] .facility-metrics em { color: #5f7889; }
+[data-theme="light"] .lobby-intro > div > p:last-child { color: #5f7889; }
 [data-theme="light"] .fleet-summary { border-color: #b3c5d0; background: #ffffffb8; }
 [data-theme="light"] .fleet-summary div { border-color: #b3c5d0; }
-[data-theme="light"] .fleet-summary dt,
-[data-theme="light"] .facility-metrics small { color: #5c7586; }
+[data-theme="light"] .fleet-summary dt { color: #5c7586; }
+[data-theme="light"] .lobby-search input::placeholder { color: #5f7889; }
+[data-theme="light"] .facility-region-heading { border-color: #b3c5d0; }
+[data-theme="light"] .facility-region-heading h3,
+[data-theme="light"] .facility-card > strong { color: #193244; }
+[data-theme="light"] .facility-region-heading p,
+[data-theme="light"] .facility-card > small,
+[data-theme="light"] .facility-metrics { color: #526b7c; }
 [data-theme="light"] .facility-card { border-color: #b4c6d1; background: linear-gradient(100deg, #fffffff2, #eaf2f6e8); box-shadow: 0 9px 26px #4f697b12; }
 [data-theme="light"] .facility-card:hover,
-[data-theme="light"] .facility-card:focus-visible { border-color: #4b96b3; background: linear-gradient(100deg, #ffffff, #e0f0f6); box-shadow: 0 16px 38px #526b7c2b, inset 0 0 40px #1cb9fa08; }
-[data-theme="light"] .facility-number,
-[data-theme="light"] .facility-metrics > span,
-[data-theme="light"] .facility-enter { border-color: #bdcbd4; }
-[data-theme="light"] .facility-number,
-[data-theme="light"] .facility-enter { color: #647e90; }
-[data-theme="light"] .facility-status { border-color: #7fbea0; background: #e1f5e9; color: #188852; }
-[data-theme="light"] .facility-status.attention { border-color: #d1b56f; background: #fff3d4; color: #a06b00; }
+[data-theme="light"] .facility-card:focus-visible { border-color: #4b96b3; background: linear-gradient(100deg, #ffffff, #e0f0f6); box-shadow: 0 10px 26px #526b7c2b; }
+[data-theme="light"] .facility-card:focus-visible,
+[data-theme="light"] .lobby-search .asset-search-clear:focus-visible { outline-color: #1b7fa6; }
 [data-theme="light"] .lobby-footer { border-color: #bac9d3; color: #657d8d; }
 
 
