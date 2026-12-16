@@ -1881,4 +1881,5 @@ FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 �
 
 - 라이브: `/rack3d/` 의 `index.html`·`index-TiauNU3P.css`·`index-smY_TcGl.js` 가 200 이고 sha256 이 파드 안 파일과 같다. 새 화면 코드(`facility-region`) 포함.
 - 빌드는 약 1시간 10분 걸렸다(15:10 → 16:19). 같은 시각 netis-fms 빌드와 겹쳐 디스크 대기가 70%대였고 kube-apiserver 가 재시작했으며 ssh 접속이 두 번 끊겼다. 빌드가 겹치지 않게 시각을 나누는 것이 낫다.
-- 못 한 것: FMS 로그인 뒤 실제 데이터로 본 화면 확인, trivy(FMS 조립 쪽에서 실행).
+- NETIS FMS 회신(2026-12-16): 1.8.1 설치판에 포함(`rack3d_commit=6c5e5a6054e2d3da066dc25f39144d540ef6e3f8`, digest 같음). trivy(2026-12-16 DB, OS 패키지) CRITICAL 0 · HIGH 0. VM 설치 시험에서 지역별 카드·검색 정상.
+- 못 본 것: 1.8.1 VM 에서 배치가 있는 전산실로 들어가기(배치 없는 전산실까지만 확인), 데모 실제 데이터 화면의 사용자 확인.
