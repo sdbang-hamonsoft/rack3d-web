@@ -1865,4 +1865,20 @@ FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 �
 - 리뷰: 🔴 없음, 🟡 4건(세션 안내 화면 정렬이 같이 바뀜 · 검색 중 지역 수 · 같은 이름 구분 · 루트 전산실 순서) 모두 반영.
 - 화면 확인(헤드리스 Chrome + 스텁): 다크·라이트, 1280·800·390 폭, 검색·결과 없음·지우기, Tab 포커스·Enter 진입, 위 `LOBBY` 6종, 불러오는 중·실패. **못 한 것**: 실 FMS 데이터로 본 화면, 화면 낭독기.
 - 모션 참고: 검토했으나 미적용 — 목록 고르기 화면이라 기존 호버 색 전환만 유지했다.
-- 남은 것: buru-ext 이미지 빌드·레지스트리 푸시(사용자 승인 필요). 데모 롤아웃은 요청자가 하지 말라고 함.
+- ~~남은 것: 이미지 빌드·레지스트리 푸시~~ → 아래 §11-57-1.
+
+### 11-57-1. 이미지 빌드·데모 롤아웃 `main-6c5e5a6` (2026-12-16, 사용자 지시 "다 반영하고 fms 이번 빌드에 추가도 해달라고 해") — NETIS FMS 1.8.1 용
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-6c5e5a6` (`:latest` 도 같은 digest) |
+| 빌드된 커밋 | `6c5e5a6054e2d3da066dc25f39144d540ef6e3f8` — buru-ext `build-cache/main` HEAD = `origin/main` |
+| digest | `sha256:1dc670d66e0ace82bbf6c7c56d84c398a214b15eaecbbf04eb828b73399f8e3c` — 레지스트리와 새 파드 imageID 가 같음 |
+| 패키지 | nginx 1.31.10, libssl3·libcrypto3 3.5.10-r0, busybox·busybox-binsh·ssl_client 1.37.0-r32, libxml2 2.13.9-r5. `nginx -t` 통과 |
+| 직전 운영본 | `main-f818e4e` |
+| generation | 23 → 24, 파드 `rack3d-web-bfb64cc8f-5g2vk`, Ready 1/1, 재시작 0, 로그 오류 0 |
+| 되돌리기 | `ssh buru-ext '~/cicd/rack3d/deploy.sh main-f818e4e'` (태그 필수) |
+
+- 라이브: `/rack3d/` 의 `index.html`·`index-TiauNU3P.css`·`index-smY_TcGl.js` 가 200 이고 sha256 이 파드 안 파일과 같다. 새 화면 코드(`facility-region`) 포함.
+- 빌드는 약 1시간 10분 걸렸다(15:10 → 16:19). 같은 시각 netis-fms 빌드와 겹쳐 디스크 대기가 70%대였고 kube-apiserver 가 재시작했으며 ssh 접속이 두 번 끊겼다. 빌드가 겹치지 않게 시각을 나누는 것이 낫다.
+- 못 한 것: FMS 로그인 뒤 실제 데이터로 본 화면 확인, trivy(FMS 조립 쪽에서 실행).
