@@ -4,9 +4,12 @@
  * 참고 구현: `netis-fms/frontend/src/api/client.ts` — 검증된 동작(재시도 1회, auth 경로 제외,
  * 세션 파기)을 그대로 유지하고 rack3d에 필요 없는 부분(업로드/다운로드/페이징)은 덜어냈다.
  *
+ * 리프레시 토큰은 HttpOnly 쿠키(`NETIS_RT`, Path=인증 주소)라 JS에서 접근할 수 없다.
+ *
  * 규약 (docs/fms-integration-security.md §7-A):
  * - rack3d는 FMS와 **같은 오리진**의 하위 경로(`https://<fms>/rack3d/`)로 서빙된다(D4).
  *   따라서 API는 **상대 경로 `/api/...`** 로만 호출한다 — 절대 URL·CORS·credentials 설정 없음.
+ *   인증·데이터 주소는 실행 시 설정(`runtimeConfig.ts`)이 정한다. 이 파일의 경로는 그 뒤에 붙는 부분이다.
  * - C1: 액세스 토큰은 **메모리(모듈 변수)에만** 둔다. localStorage/sessionStorage/쿠키/URL 금지.
  *   토큰을 밖으로 꺼내는 getter도 두지 않는다(로그·에러 리포팅 유출 차단).
  * - C2: 401 → refresh **1회만** 재시도. 동시 401이 refresh를 중복 호출하지 않도록 single-flight.
@@ -17,8 +20,7 @@
  *   화면 분기는 `status` + `code`로만 한다.
  */
 
-/** 리프레시 토큰은 HttpOnly 쿠키(`NETIS_RT`, Path=/api/auth)라 JS에서 접근할 수 없다. */
-const BASE_URL = '/api'
+import { apiUrl } from '../runtimeConfig'
 
 /** FMS `TokenResponse`와 동일 — **이 모듈 밖으로 나가지 않는다**(C1). */
 type TokenResponse = {
@@ -230,7 +232,7 @@ export async function tryRefresh(): Promise<RefreshOutcome | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const response = await fetchWithTimeout(`${BASE_URL}/auth/refresh`, { method: 'POST' })
+        const response = await fetchWithTimeout(apiUrl('/auth/refresh'), { method: 'POST' })
         if (!response.ok) return null
         const token = (await response.json()) as TokenResponse
         accessToken = token.accessToken
@@ -267,7 +269,7 @@ async function rawRequest(method: string, path: string, body?: unknown): Promise
     init.body = JSON.stringify(body)
   }
   try {
-    return await fetchWithTimeout(`${BASE_URL}${path}`, init)
+    return await fetchWithTimeout(apiUrl(path), init)
   } catch (error) {
     // fetch가 던지는 것은 네트워크 단절 또는 우리가 건 타임아웃뿐이다.
     // 원문 대신 고정 코드로 바꿔 올린다(C8).

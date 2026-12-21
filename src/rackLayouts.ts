@@ -131,9 +131,10 @@ const exactModels: { manufacturers: string[]; models: string[]; model: ServerMod
 
 /** Select geometry only. FMS rack membership, startU and occupied units never change.
  * A known vendor model retains the existing U-height scaling, even when its native U differs.
+ * `networkCategories` (runtime config) lists the categories drawn as network devices.
  * Explicit Standard model codes select their family; unresolved objects fall back by category.
  */
-export function pickServerModel(manufacturer: string | null, units: number, modelName: string | null = null, category: string | null = null): ServerModel {
+export function pickServerModel(manufacturer: string | null, units: number, modelName: string | null = null, category: string | null = null, networkCategories: readonly string[] = ['NETWORK']): ServerModel {
   const maker = normalizeModel(manufacturer)
   const name = normalizeModel(modelName)
   const exact = exactModels.find((entry) => entry.manufacturers.includes(maker)
@@ -142,7 +143,7 @@ export function pickServerModel(manufacturer: string | null, units: number, mode
 
   const explicitNetwork = maker === 'standard' && /^sdnu(?:10|[1-9])$/.test(name)
   const explicitServer = maker === 'standard' && /^sdu(?:10|[1-9])$/.test(name)
-  const network = explicitNetwork || (!explicitServer && category?.trim().toUpperCase() === 'NETWORK')
+  const network = explicitNetwork || (!explicitServer && category !== null && networkCategories.includes(category.trim().toUpperCase()))
   // Model names never override the U span assigned by FMS. >10U retains the scaling path.
   const u = Math.max(1, Math.min(10, Math.floor(Number.isFinite(units) ? units : 1))) as StandardUnit
   return network ? `standard-network-${u}u` : `standard-server-${u}u`
@@ -152,7 +153,7 @@ export function pickServerModel(manufacturer: string | null, units: number, mode
  * u맵 자산 1건 → 씬 장비. U 범위가 성립하지 않으면 null(그 자산은 씬에서 뺀다).
  * FMS가 U 배정 자산만 준다는 계약이지만, **믿고 렌더해서 좌표가 깨지는 것보다 빼는 게 낫다**(C5).
  */
-export function toServerData(asset: RackAsset): ServerData | null {
+export function toServerData(asset: RackAsset, networkCategories?: readonly string[]): ServerData | null {
   const startU = asset.rackStartU
   const endU = asset.rackEndU
   if (!Number.isInteger(startU) || !Number.isInteger(endU)) return null
@@ -175,14 +176,14 @@ export function toServerData(asset: RackAsset): ServerData | null {
     units,
     hasFront: asset.hasFront,
     hasRear: asset.hasRear,
-    model: pickServerModel(asset.manufacturer, units, asset.modelName, asset.category),
+    model: pickServerModel(asset.manufacturer, units, asset.modelName, asset.category, networkCategories),
   }
 }
 
 /** u맵 응답 → 씬 장비 목록(위 U부터 정렬 — 랙 도면과 같은 순서). */
-export function toServerList(uMap: RackUMap): ServerData[] {
+export function toServerList(uMap: RackUMap, networkCategories?: readonly string[]): ServerData[] {
   return uMap.assets
-    .map(toServerData)
+    .map((asset) => toServerData(asset, networkCategories))
     .filter((server): server is ServerData => server !== null)
     .sort((a, b) => b.startU - a.startU)
 }
@@ -533,6 +534,7 @@ export function buildZoneScene(
   zoneRacks: RackSummary[] | null,
   layout: ZoneLayout | null,
   uMaps: RackUMap[] | null,
+  networkCategories?: readonly string[],
 ): ZoneScene {
   const grid = toSceneGrid(layout)
 
@@ -580,7 +582,7 @@ export function buildZoneScene(
       label: rack.name,
       rackUnits: rack.rackUnits, // FMS 원값(미설정이면 null) — 지어낸 폴백을 두지 않는다
       placement: placementByLocationId.get(rack.locationId) ?? null,
-      servers: uMap ? toServerList(uMap) : [],
+      servers: uMap ? toServerList(uMap, networkCategories) : [],
       uMapKnown: uMap !== undefined,
     }
   })

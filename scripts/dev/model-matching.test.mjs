@@ -101,3 +101,17 @@ test('proposed AIRCON type gets its own model and leaves CRAC untouched', async 
   const others = Object.entries(LAYOUT_OBJECT_COLORS).filter(([type]) => type !== 'AIRCON').map(([, color]) => color)
   assert.ok(!others.includes(LAYOUT_OBJECT_COLORS.AIRCON))
 })
+
+test('network-shape categories come from the runtime config, default NETWORK only', () => {
+  const both = ['NETWORK', 'SECURITY']
+  assert.equal(pickServerModel(null, 2, null, 'SECURITY'), 'standard-server-2u')
+  assert.equal(pickServerModel(null, 2, null, 'SECURITY', both), 'standard-network-2u')
+  assert.equal(pickServerModel(null, 2, null, ' security ', both), 'standard-network-2u')
+  assert.equal(pickServerModel(null, 2, null, 'HVAC', both), 'standard-server-2u')
+  assert.equal(pickServerModel(null, 2, null, null, both), 'standard-server-2u')
+  const rack = { locationId: 1, name: 'R', code: null, rackUnits: 42, categoryCounts: {} }
+  const uMaps = [{ rack, assets: [1, 2].map((id) => ({ id, rackStartU: id, rackEndU: id, manufacturer: null, modelName: null, category: 'SECURITY' })) }]
+  const models = (categories) => buildZoneScene([rack], null, uMaps, categories).racks[0].servers.map((server) => server.model)
+  assert.deepEqual(models(undefined), ['standard-server-1u', 'standard-server-1u'])
+  assert.deepEqual(models(both), ['standard-network-1u', 'standard-network-1u'])
+})

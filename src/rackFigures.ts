@@ -64,6 +64,11 @@ export const heatmapModeMeta: Record<HeatmapMode, HeatmapModeMeta> = {
   incidents: { label: 'INCIDENT DENSITY', shortLabel: 'ALERTS', description: '장비 단위 장애 — 미제공', symbol: '!', available: false },
 }
 
+/** 보기 설명. "수집하지 않음" 안내를 끈 제품에서는 트래픽 보기도 단정하지 않는다(화면에 소스가 없을 뿐이다). */
+export function heatmapModeDescription(mode: HeatmapMode, deviceTelemetryNotice: boolean): string {
+  return mode === 'traffic' && !deviceTelemetryNotice ? '장비 트래픽 — 미제공' : heatmapModeMeta[mode].description
+}
+
 export const heatmapModes = Object.keys(heatmapModeMeta) as HeatmapMode[]
 
 /** 랙 U 점유율(%) — FMS 집계에서만 파생한다. 크기 미설정이면 분모가 없어 null. */

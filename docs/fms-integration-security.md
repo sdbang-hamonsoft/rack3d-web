@@ -1883,3 +1883,29 @@ FMS 화면의 입력 감시가 돌지 않으므로, 3D 만 보며 조작하는 �
 - 빌드는 약 1시간 10분 걸렸다(15:10 → 16:19). 같은 시각 netis-fms 빌드와 겹쳐 디스크 대기가 70%대였고 kube-apiserver 가 재시작했으며 ssh 접속이 두 번 끊겼다. 빌드가 겹치지 않게 시각을 나누는 것이 낫다.
 - NETIS FMS 회신(2026-12-16): 1.8.1 설치판에 포함(`rack3d_commit=6c5e5a6054e2d3da066dc25f39144d540ef6e3f8`, digest 같음). trivy(2026-12-16 DB, OS 패키지) CRITICAL 0 · HIGH 0. VM 설치 시험에서 지역별 카드·검색 정상.
 - 못 본 것: 1.8.1 VM 에서 배치가 있는 전산실로 들어가기(배치 없는 전산실까지만 확인), 데모 실제 데이터 화면의 사용자 확인.
+
+## 11-58. 실행 시 설정 `runtime-config.json` — 이미지 하나로 FMS 와 netis-ipmpls (2026-12-21, netis-ipmpls 요청 · 사용자 승인)
+
+netis-ipmpls 도 rack3d 를 이미지째 함께 설치한다. 인증 주소가 `/api/v1/auth` 이고 갱신 쿠키 Path 도 그 경로라 `/api` 고정이면 세션을 못 잇는다. 소스 복사·포크 대신 앱이 `/rack3d/runtime-config.json` 을 **React 화면을 띄우기 전에** 한 번 읽는다(`cache: 'no-store'`, 리다이렉트 거절, 10초 제한). 저장소의 `public/runtime-config.json` 이 FMS 값이고, netis-ipmpls 는 앞단 nginx 가 이 경로만 자기 파일로 바꿔 준다.
+
+| 키 | FMS 기본값 | netis-ipmpls | 쓰는 곳 |
+|---|---|---|---|
+| `authBase` (필수) | `/api/auth` | `/api/v1/auth` | refresh·me·activity·branding |
+| `dataBase` (필수) | `/api` | `/api/v1/rack3d` | 데이터 GET 7종 |
+| `defaultProductName` | `NETIS FMS` | `netis-ipmpls` | 브랜딩을 못 받았을 때 제품명 |
+| `layoutEditorPath` | `환경설정 > 레이아웃 설정` | `자산관리 > 전산실 배치` | 배치 미설정 안내 |
+| `layoutEditorName` | `레이아웃 설정` | `전산실 배치` | 나머지 배치 안내 3곳 |
+| `deviceTelemetryNotice` | `true` | `false` | "수집하지 않습니다" 안내 3곳(제목·카드째 숨김), 트래픽 보기 설명은 `미제공` 으로 |
+| `companyBrand` | `true` | `false` | 시작 화면 로고, 머리글 "Hamonsoft" 2곳 |
+| `networkShapeCategories` | `["NETWORK"]` | `["NETWORK","SECURITY"]` | 네트워크 장비 모양으로 그릴 분류. FMS 에도 `SECURITY`(출입 태깅기)가 있어 고정으로 바꾸지 않았다 |
+
+- 두 주소는 `^/api(/[a-z0-9-]+)*$` 만 받는다 — 토큰이 다른 오리진으로 나가지 않게. 빠지거나 틀리거나 파일을 못 읽으면 **기본값으로 넘어가지 않고** 오류 화면 + [다시 시도]. 이때 브랜딩·세션 요청은 0건이다.
+- 표시용 값은 빠지거나 형식이 틀리면 기본값(형식이 틀리면 콘솔 경고).
+- SPA 서버가 없는 파일에 `index.html` 을 200 으로 주는 함정이 있어 상태 코드만 보지 않고 JSON·값을 검사한다. rack3d nginx 에는 전용 location 을 두어 없으면 404, `Cache-Control: no-store`.
+- FMS 에서 달라지는 것 둘: 설정 파일 요청 1건, 앱이 뜨기 전 탭 제목이 "3D 관제". CSP·응답 계약 변경 없음. **응답 계약(필드 이름)을 바꿀 때는 netis-ipmpls 에도 알린다.**
+- 코드: `src/runtimeConfig.ts`(읽기·검증·`apiUrl`), `src/RuntimeConfigGate.tsx`, `src/theme.ts`. 새 요청을 추가할 때는 주소를 직접 쓰지 말고 `client.ts` 나 `apiUrl()` 을 거친다. 시험: `scripts/dev/runtime-config.test.mjs`, 띄워 보기: `scripts/dev/serve-dist.mjs`.
+- 리뷰: 🔴 1(`AbortSignal.any` 가 빌드 대상인 Chrome 111~115·Safari 16.4~17.3·Firefox 114~123 에 없어 앱이 안 뜸) · 🟡 1(중간 폭에서 대시보드 카드 옆이 빔) · ⚪ 1(404 에 `no-store` 없음) — 모두 반영.
+- FMS 회귀 확인(헤드리스 Chrome + 스텁, `47a828c` 빌드와 나란히): 정상·일부 미배치·배치 미설정 3가지 × 9~10개 화면의 문구가 같고, 요청 차이는 설정 파일 1건뿐, 콘솔 오류 0. (정상 시나리오 첫 장면만 옛 빌드에서 3D 이름표가 늦게 떠 달랐고 다음 화면부터 같다. 앞선 실행에서는 그 장면도 같았다.)
+- netis-ipmpls 값 확인(같은 스텁을 `/api/v1/…` 로): 모든 API 요청이 새 주소로만 나가고 문구·로고·카드가 표대로 바뀐다. 설정 파일 자리에 HTML 이 오면 오류 화면, 파일을 놓고 [다시 시도]하면 앱이 뜬다.
+- **못 한 것**: nginx 설정 실행 확인(맥에 nginx·도커가 없다 — 이미지 빌드 때 `nginx -t`·404·헤더), 실 FMS 로그인, 실제 netis-ipmpls 백엔드, 활동 신호의 새 주소(단위 시험만), `SECURITY` 모양 화면(단위 시험만), 옛 브라우저 실물.
+- 모션 참고: 검토했으나 미적용 — 화면 모양을 바꾸는 작업이 아니다.

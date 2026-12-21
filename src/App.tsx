@@ -40,6 +40,7 @@ import {
   formatHeatmapValue,
   getFreeUnitBlocks,
   getHeatmapDataset,
+  heatmapModeDescription,
   heatmapModeMeta,
   displayRackAssetCount,
   heatmapModes,
@@ -54,6 +55,8 @@ import {
 } from './rackFigures'
 import type { FacilityLabelStatus, HeatmapDataset, HeatmapMode, RackHeatmapVisual, SeverityTone, ZoneAggregate } from './rackFigures'
 import { useBranding, useProductName } from './hooks/useBranding'
+import { getRuntimeConfig } from './runtimeConfig'
+import { readSavedTheme, type ThemeMode } from './theme'
 import './App.css'
 
 /**
@@ -196,7 +199,6 @@ function sceneMetrics(grid: SceneGrid | null) {
   }
 }
 
-type ThemeMode = 'dark' | 'light'
 
 /**
  * 전산실 목록은 netis-fms `GET /api/locations/sidebar`가 SSOT다(D1).
@@ -1500,9 +1502,11 @@ function SplashScreen({
       <div className="splash-corner splash-corner-bottom-left" aria-hidden="true" />
       <div className="splash-corner splash-corner-bottom-right" aria-hidden="true" />
 
-      <div className="splash-company-brand">
-        <img src={assetUrl('hamonsoft-logo.svg')} alt="(주)하몬소프트" />
-      </div>
+      {getRuntimeConfig().companyBrand && (
+        <div className="splash-company-brand">
+          <img src={assetUrl('hamonsoft-logo.svg')} alt="(주)하몬소프트" />
+        </div>
+      )}
       <ThemeToggle theme={theme} onToggle={onToggleTheme} className="splash-theme-toggle" />
 
       <section className="splash-content" aria-labelledby="splash-title">
@@ -1610,7 +1614,7 @@ function DataCenterLobby({
           </svg>
         </div>
         <div className="lobby-brand-copy">
-          <p className="lobby-brand-kicker">Hamonsoft</p>
+          {getRuntimeConfig().companyBrand && <p className="lobby-brand-kicker">Hamonsoft</p>}
           <h1>{brandTitle}</h1>
         </div>
         <div className="lobby-system-status"><i /> {userName ? `${userName} 님` : productName}</div>
@@ -1799,13 +1803,15 @@ function ServerDetailPanel({
         </p>
       </section>
 
-      <section className="server-telemetry">
-        <div className="server-section-heading"><span>LIVE TELEMETRY</span><small>미제공</small></div>
-        <p className="rack-source-note">
-          CPU·메모리·온도·트래픽 등 장비 단위 실시간 지표는 {productName}에서 수집하지 않습니다.
-          랙 단위 온·습도·전력은 랙 상세에서 확인하세요.
-        </p>
-      </section>
+      {getRuntimeConfig().deviceTelemetryNotice && (
+        <section className="server-telemetry">
+          <div className="server-section-heading"><span>LIVE TELEMETRY</span><small>미제공</small></div>
+          <p className="rack-source-note">
+            CPU·메모리·온도·트래픽 등 장비 단위 실시간 지표는 {productName}에서 수집하지 않습니다.
+            랙 단위 온·습도·전력은 랙 상세에서 확인하세요.
+          </p>
+        </section>
+      )}
 
       <section className="server-telemetry">
         <div className="server-section-heading"><span>3D MODEL</span><small>형상 근사</small></div>
@@ -2146,7 +2152,7 @@ function HeatmapControl({
                 key={option}
               >
                 <i aria-hidden="true">{optionMeta.symbol}</i>
-                <span><strong>{optionMeta.label}</strong><small>{optionMeta.description}</small></span>
+                <span><strong>{optionMeta.label}</strong><small>{heatmapModeDescription(option, getRuntimeConfig().deviceTelemetryNotice)}</small></span>
                 <em>{optionMeta.available ? (mode === option ? 'ACTIVE' : 'SELECT') : '사용 불가'}</em>
               </button>
             )
@@ -2303,7 +2309,7 @@ function DataCenterDashboard({
               </div>
             </article>
 
-            <section className="dashboard-chart-grid">
+            <section className={getRuntimeConfig().deviceTelemetryNotice ? 'dashboard-chart-grid' : 'dashboard-chart-grid without-health'}>
               <article className="dashboard-card capacity-chart-card">
                 <div className="dashboard-card-heading">
                   <div><span>CAPACITY</span><h3>Rack utilization</h3></div>
@@ -2330,14 +2336,16 @@ function DataCenterDashboard({
                 장비 단위 상태·모델 구성은 랙 U맵(GET /api/racks/{id}/u-map)이 있어야 나온다.
                 지금 그리면 도넛이 "SERVERS 0"으로 채워져 실측처럼 읽힌다 — 값 대신 미연동을 밝힌다(C6).
               */}
-              <article className="dashboard-card health-chart-card">
-                <div className="dashboard-card-heading">
-                  <div><span>HEALTH</span><h3>Server status</h3></div>
-                </div>
-                <p className="rack-source-note">
-                  장비 단위 상태는 {productName}에서 수집하지 않습니다(IT 장비 텔레메트리 미도입).
-                </p>
-              </article>
+              {getRuntimeConfig().deviceTelemetryNotice && (
+                <article className="dashboard-card health-chart-card">
+                  <div className="dashboard-card-heading">
+                    <div><span>HEALTH</span><h3>Server status</h3></div>
+                  </div>
+                  <p className="rack-source-note">
+                    장비 단위 상태는 {productName}에서 수집하지 않습니다(IT 장비 텔레메트리 미도입).
+                  </p>
+                </article>
+              )}
 
               {/*
                 카테고리 구성은 FMS `categoryCounts` 실값이다(랙 내 전체 자산 기준).
@@ -2507,7 +2515,7 @@ function SessionNotice({
       <div className="lobby-glow lobby-glow-one" />
       <header className="lobby-header">
         <div className="lobby-brand-copy">
-          <p className="lobby-brand-kicker">Hamonsoft</p>
+          {getRuntimeConfig().companyBrand && <p className="lobby-brand-kicker">Hamonsoft</p>}
           <h1>{brandTitle}</h1>
         </div>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} className="lobby-theme-toggle" />
@@ -2563,7 +2571,7 @@ function useZoneScene(
   uMaps: RackUMap[] | null,
 ): { grid: SceneGrid | null; racks: RackData[]; objects: SceneObject[] } {
   const build = (cache: Map<string, RackCacheEntry>) => {
-    const scene = buildZoneScene(zoneRacks, layout, uMaps)
+    const scene = buildZoneScene(zoneRacks, layout, uMaps, getRuntimeConfig().networkShapeCategories)
     const { racks, cache: nextCache } = reuseUnchangedRacks(cache, scene.racks)
     return { grid: scene.grid, objects: scene.objects, racks, cache: nextCache }
   }
@@ -2593,14 +2601,7 @@ function App() {
   const productName = useProductName()
   const [showSplash, setShowSplash] = useState(true)
   const finishSplash = useCallback(() => setShowSplash(false), [])
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    try {
-      const savedTheme = window.localStorage.getItem('rack3d-theme')
-      return savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark'
-    } catch {
-      return 'dark'
-    }
-  })
+  const [theme, setTheme] = useState<ThemeMode>(readSavedTheme)
   const [session, setSession] = useState<SessionState>({ status: 'loading' })
   const [selectedDataCenter, setSelectedDataCenter] = useState<ZoneSummary | null>(null)
   const [focusedRackId, setFocusedRackId] = useState<string | null>(null)
@@ -3046,7 +3047,7 @@ function App() {
             /* 상태는 자산이 연결된 장비에만 붙는다. 비어 보이는 이유를 밝히지 않으면 고장으로 오인한다. */
             <p className="state-view-note" role="status">
               상태 표시 장비 {linkedObjectCount}개 · 자산 미연결 {sceneObjects.filter((object) => object.type !== 'RACK').length - linkedObjectCount}개
-              {linkedObjectCount === 0 ? ` — ${productName} 레이아웃 설정에서 장비에 자산을 연결하세요` : ''}
+              {linkedObjectCount === 0 ? ` — ${productName} ${getRuntimeConfig().layoutEditorName}에서 장비에 자산을 연결하세요` : ''}
             </p>
           )}
 
@@ -3094,7 +3095,7 @@ function App() {
             */
             <div className="scene-state layout-unset" role="status">
               <strong>3D 배치가 설정되지 않았습니다</strong>
-              <span>{productName} 환경설정 &gt; 레이아웃 설정에서 이 전산실의 배치를 지정하세요.</span>
+              <span>{productName} {getRuntimeConfig().layoutEditorPath}에서 이 전산실의 배치를 지정하세요.</span>
               <small>배치를 지정한 뒤 상단 "지금 새로고침"을 누르면 반영됩니다.</small>
             </div>
           ) : zoneRacks && zoneRacks.length === 0 && sceneObjects.length === 0 ? (
@@ -3110,7 +3111,7 @@ function App() {
                 {unplacedRacks.slice(0, 4).map((rack) => rack.label).join(' · ')}
                 {unplacedRacks.length > 4 ? ` 외 ${unplacedRacks.length - 4}대` : ''}
               </span>
-              <small>{productName} 레이아웃 설정에서 배치하면 3D에 표시됩니다. 목록·검색·경보에는 그대로 있습니다.</small>
+              <small>{productName} {getRuntimeConfig().layoutEditorName}에서 배치하면 3D에 표시됩니다. 목록·검색·경보에는 그대로 있습니다.</small>
             </div>
           ) : null}
         </div>
@@ -3167,7 +3168,7 @@ function App() {
               */}
               {!focusedRack.placement && (
                 <p className="rack-source-note warn">
-                  ⚠ {productName} 3D 배치에 이 랙이 없어 씬에 표시되지 않습니다. 레이아웃 설정에서 배치하세요.
+                  ⚠ {productName} 3D 배치에 이 랙이 없어 씬에 표시되지 않습니다. {getRuntimeConfig().layoutEditorName}에서 배치하세요.
                 </p>
               )}
 
@@ -3303,9 +3304,11 @@ function App() {
                     {focusedRackFacts ? '이 랙에 등록된 활성 자산이 없습니다.' : '랙 집계를 기다리는 중입니다.'}
                   </p>
                 )}
-                <p className="rack-source-note">
-                  장비 단위 상태(정상·경고·장애)는 {productName}에서 수집하지 않습니다(IT 장비 텔레메트리 미도입).
-                </p>
+                {getRuntimeConfig().deviceTelemetryNotice && (
+                  <p className="rack-source-note">
+                    장비 단위 상태(정상·경고·장애)는 {productName}에서 수집하지 않습니다(IT 장비 텔레메트리 미도입).
+                  </p>
+                )}
               </section>
 
               <section className="rack-equipment">

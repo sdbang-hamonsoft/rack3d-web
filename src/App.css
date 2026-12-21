@@ -606,6 +606,14 @@ kbd { font-size: 13px; }
   .splash-meta-right { display: none; }
 }
 
+/* "수집하지 않습니다" 카드를 끈 제품(runtime-config `deviceTelemetryNotice: false`)은 카드가 둘뿐이다. */
+@media (min-width: 1051px) {
+  .dashboard-chart-grid.without-health { grid-template-columns: 1.25fr 1fr; }
+}
+@media (min-width: 721px) and (max-width: 1050px) {
+  .dashboard-chart-grid.without-health > .model-chart-card { grid-column: 1 / -1; }
+}
+
 @media (min-width: 721px) and (max-width: 1050px) {
   .asset-search { width: min(32vw, 330px); min-width: 220px; margin-right: 16px; }
   .summary { gap: 14px; }

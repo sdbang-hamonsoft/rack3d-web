@@ -1,0 +1,10 @@
+{
+  "authBase": "/api/auth",
+  "dataBase": "/api",
+  "defaultProductName": "NETIS FMS",
+  "layoutEditorPath": "환경설정 > 레이아웃 설정",
+  "layoutEditorName": "레이아웃 설정",
+  "deviceTelemetryNotice": true,
+  "companyBrand": true,
+  "networkShapeCategories": ["NETWORK"]
+}

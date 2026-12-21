@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_PRODUCT_NAME, loadProductName } from '../../src/branding.ts'
+import { loadProductName } from '../../src/branding.ts'
+import { loadRuntimeConfig } from '../../src/runtimeConfig.ts'
+
+const DEFAULT_PRODUCT_NAME = 'NETIS FMS'
+const useConfig = async (config) => {
+  const original = globalThis.fetch
+  globalThis.fetch = async () => Response.json(config)
+  try { await loadRuntimeConfig('/rack3d/runtime-config.json') } finally { globalThis.fetch = original }
+}
+await useConfig({ authBase: '/api/auth', dataBase: '/api' })
 
 test('public branding uses same-origin URL without cookies or authorization', async () => {
   const original = globalThis.fetch
@@ -48,4 +57,19 @@ test('timeout and unmount abort pending branding without affecting authenticatio
     assert.equal(await loadProductName(unmount.signal), DEFAULT_PRODUCT_NAME)
     assert.equal(aborts, 2)
   } finally { globalThis.fetch = original }
+})
+
+test('branding address and fallback name follow the runtime config', async () => {
+  const original = globalThis.fetch
+  await useConfig({ authBase: '/api/v1/auth', dataBase: '/api/v1/rack3d', defaultProductName: 'netis-ipmpls' })
+  try {
+    globalThis.fetch = async (url) => {
+      assert.equal(url, '/api/v1/auth/branding')
+      return new Response('', { status: 404 })
+    }
+    assert.equal(await loadProductName(new AbortController().signal), 'netis-ipmpls')
+  } finally {
+    globalThis.fetch = original
+    await useConfig({ authBase: '/api/auth', dataBase: '/api' })
+  }
 })

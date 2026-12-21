@@ -124,6 +124,19 @@ VITE_FMS_ORIGIN=http://localhost:8777 npm run dev              # rack3d를 스�
 이것은 **문서(`E19-rack3d-dashboard-api-request.md` §I, FMS DTO)대로 만든 모형**이지 실제 FMS가 아니다.
 여기서 통과한다고 계약이 실제와 맞는다는 뜻이 아니다 — **개발 계정이 나오면 실응답과 대조해야 한다.**
 
+## `serve-dist.mjs` — 빌드 결과 서버
+
+`npm run build` 결과를 `/rack3d/` 아래에 내주고 API 는 스텁으로 넘긴다. **실행 시 설정(`runtime-config.json`)을 다른 파일로 바꿔
+netis-ipmpls 처럼 띄워 볼 때** 쓴다(§11-58).
+
+```bash
+node scripts/dev/fms-stub.mjs &
+CONFIG=/절대경로/runtime-config.json PREFIX=v1 node scripts/dev/serve-dist.mjs    # http://127.0.0.1:5180/rack3d/
+```
+
+`PREFIX=v1` 이면 `/api/v1/auth/*`·`/api/v1/rack3d/*` 만 받고 나머지 `/api` 는 418 이다 — 주소가 하나라도 옛 경로로 나가면 드러난다.
+`CONFIG=none` 은 없는 파일에 `index.html` 을 200 으로 주는 서버를 흉내 낸다(오류 화면이 떠야 한다). 받은 요청 목록은 `/__log`.
+
 ## `cdp.mjs` — 헤드리스 Chrome 드라이버
 
 Chrome DevTools Protocol을 직접 쓰는 최소 클라이언트(의존성 0).

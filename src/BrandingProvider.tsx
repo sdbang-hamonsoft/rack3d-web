@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { brandingTitle, DEFAULT_PRODUCT_NAME, loadProductName } from './branding'
+import { brandingTitle, loadProductName } from './branding'
 import { ProductNameContext } from './hooks/useBranding'
+import { getRuntimeConfig } from './runtimeConfig'
 
 /**
  * 공개 브랜드(`/api/auth/branding`)를 **한 번** 받아 앱 전체에 내려준다.
@@ -10,7 +11,7 @@ import { ProductNameContext } from './hooks/useBranding'
  * 요청은 여기서 한 번만 나간다(각 화면이 따로 부르지 않는다).
  */
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const [productName, setProductName] = useState(DEFAULT_PRODUCT_NAME)
+  const [productName, setProductName] = useState(() => getRuntimeConfig().defaultProductName)
   useEffect(() => {
     const controller = new AbortController()
     void loadProductName(controller.signal).then((name) => {
