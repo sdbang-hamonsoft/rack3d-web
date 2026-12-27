@@ -1909,3 +1909,19 @@ netis-ipmpls 도 rack3d 를 이미지째 함께 설치한다. 인증 주소가 `
 - netis-ipmpls 값 확인(같은 스텁을 `/api/v1/…` 로): 모든 API 요청이 새 주소로만 나가고 문구·로고·카드가 표대로 바뀐다. 설정 파일 자리에 HTML 이 오면 오류 화면, 파일을 놓고 [다시 시도]하면 앱이 뜬다.
 - **못 한 것**: nginx 설정 실행 확인(맥에 nginx·도커가 없다 — 이미지 빌드 때 `nginx -t`·404·헤더), 실 FMS 로그인, 실제 netis-ipmpls 백엔드, 활동 신호의 새 주소(단위 시험만), `SECURITY` 모양 화면(단위 시험만), 옛 브라우저 실물.
 - 모션 참고: 검토했으나 미적용 — 화면 모양을 바꾸는 작업이 아니다.
+
+### 11-59. 이미지 빌드·데모 롤아웃 `main-8f2ba94` (2026-12-27, 사용자 선택 (a) 빌드·푸시 + 데모 반영) — 입체 모델 + 실행 시 설정
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `10.1.20.21:5000/rack3d-web:main-8f2ba94` |
+| 빌드된 커밋 | `8f2ba947d3744318acdcde515f2c6258103c461e` — §11-58(`ef187b6`)과 새 입체 모델(`docs/layout-object-modeling-plan.md` §17) 포함 |
+| digest | `sha256:cbdc7d9c17d07f0f32d14f1a8eb5aa63816f0547414b6784c83fb739c32825ab` — 레지스트리와 새 파드 imageID 가 같음 |
+| 패키지 | nginx 1.31.10, libssl3·libcrypto3 3.5.10-r0, busybox·busybox-binsh·ssl_client 1.37.0-r35, libxml2 2.13.9-r5 |
+| 직전 운영본 | `main-6c5e5a6` |
+| generation | 24 → 25, 파드 `rack3d-web-5654bd84db-hch97`, Ready 1/1, 재시작 0, 로그 오류 0 |
+| 되돌리기 | `ssh buru-ext '~/cicd/rack3d/deploy.sh main-6c5e5a6'` (태그 필수) |
+
+- 배포 전 임시 컨테이너: `nginx -t` 통과, `/rack3d/runtime-config.json` 200 `no-store`, 파일을 치우면 404 `no-store`(§11-58 의 남은 확인 완료), GLB 39개가 저장소와 같음.
+- 라이브: `index.html`·CSS·JS·`runtime-config.json` 의 sha256 이 파드 안 파일과 같고 GLB 39개가 저장소와 같다. 첫 화면은 로그인 안내까지 정상.
+- 못 본 것: 로그인한 실제 전산실 화면, 저사양 PC, trivy(buru-ext 에 없음 — FMS 조립 쪽에서 확인).
