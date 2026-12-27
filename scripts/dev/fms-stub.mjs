@@ -270,7 +270,7 @@ const layoutObjects = [
   layoutObject({ id: 10, type: 'DOOR', x: 0, z: 7, dir: 'EAST', label: '방화문' }),
   layoutObject({ id: 11, type: 'UNKNOWN_KIND', x: 7, z: 6, dir: 'NORTH', label: '' }),   // 미지원 type → 회색 박스 + 'UNKNOWN_KIND'
   // ⚠️ `GAS` 는 **가스 감지기**다(팔레트 정의 `가스감지`). 소화 설비가 아니다 —
-  // 실 ZONE 레이블도 "가스감지"이고, 모델 없이 낮은 색 박스(0.3m)로 그려지는 것이 맞다.
+  // 실 ZONE 레이블도 "가스감지"이고, 벽걸이 감지기 모델(`gas-detector`)로 그려진다.
   layoutObject({ id: 12, type: 'GAS', x: 9, z: 6, dir: 'NORTH', label: '가스감지' }),
   // ⚠️ `BATTERY`·`SUPPRESSION` 은 **아직 FMS 팔레트에 없다**(신설 요청 예정, 이름도 제안이다).
   // 여기 넣어 두는 것은 "FMS 가 내보내기 시작하면 rack3d 를 안 고쳐도 모델이 붙는다"를

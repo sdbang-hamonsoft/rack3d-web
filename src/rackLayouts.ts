@@ -45,13 +45,6 @@ export function isStandardModel(model: ServerModel): boolean {
   return model.startsWith('standard-')
 }
 
-/** Network sheet depth groups; server depth is always 800mm. */
-export function standardModelDepth(model: ServerModel): number {
-  if (!model.startsWith('standard-network-')) return 0.8
-  const units = SERVER_MODEL_UNITS[model]
-  return units === 1 ? 0.35 : units === 2 ? 0.45 : units <= 4 ? 0.55 : units <= 7 ? 0.6 : 0.65
-}
-
 /**
  * 3D 씬이 그리는 랙 내부 장비 1건 — **netis-fms u맵 자산(`RackAsset`)의 씬 표현**이다.
  *
@@ -237,9 +230,9 @@ export type ScenePlacement = {
 }
 
 /**
- * 랙으로 페어링되지 않은 배치 오브젝트 1건 — **종류별 색 박스 + 레이블**로 그린다(E18 ④).
+ * 랙으로 페어링되지 않은 배치 오브젝트 1건 — **종류별 3D 모델(없으면 색 박스) + 레이블**로 그린다(E18 ④).
  *
- * 3D 모델은 확보하지 않는다("대강 구분만 되면 된다" — 제품 오너). 여기 담기는 것은
+ * 여기 담기는 것은
  * ① 비-RACK 12종 ② `rack` 참조가 없거나 랙 목록과 페어링되지 않은 RACK 오브젝트다.
  */
 export type SceneObject = {
@@ -328,8 +321,8 @@ export const LAYOUT_OBJECT_HEIGHTS_M: Record<string, number> = {
  * ⚠️ **`GAS` 는 가스 소화 설비가 아니라 가스 *감지기* 다.** 여기에 소화 용기 뱅크 모델을
  * 붙였다가 실데이터에서 잡았다 — FMS 팔레트 정의가 `가스감지 / 가스 감지 / #F57C00`
  * (`docs/fms-integration-security.md` §11-31 ①)이고, 실 ZONE 의 레이블도 "가스감지"다.
- * `FIRE`(화재감지)·`WATER`(누수감지)·`SEISMIC`(지진감지)와 나란한 **감지기 계열**이고,
- * 높이 0.3m 도 그래서 맞는 값이었다. 소화 설비는 팔레트에 **아예 없다**.
+ * `FIRE`(화재감지)·`WATER`(누수감지)·`SEISMIC`(지진감지)와 나란한 **감지기 계열**이라 감지기 모델을 쓴다.
+ * 소화 설비는 팔레트에 **아예 없다**.
  *
  * ⚠️ `BATTERY`·`SUPPRESSION` 은 **FMS 팔레트에 없는 종류다**(신설 요청 예정, 이름도 제안일 뿐이다).
  * 여기 미리 넣어 두는 것은 의도다 — `LayoutObject.type` 이 `string` 이라, FMS 가 내보내기
@@ -341,6 +334,8 @@ export const LAYOUT_OBJECT_MODELS: Record<string, string> = {
   SENSOR: 'temperature-humidity-sensor',
   WATER: 'water-leak-sensor',
   DOOR: 'door',
+  GATE: 'speed-gate',
+  GAS: 'gas-detector',
   CCTV: 'cctv',
   // Proposed standalone layout type; FMS palette/schema support is pending.
   ACCESS: 'access-tag-reader',
@@ -357,8 +352,7 @@ export const LAYOUT_OBJECT_MODELS: Record<string, string> = {
  * 모델의 실제 높이(m) — **GLB 실측이다**(`node scripts/dev/glb-stats.mjs public/models/objects/*.glb`).
  *
  * {@link LAYOUT_OBJECT_HEIGHTS_M} 의 임의값을 대체한다. 그 값들은 "색 박스로 대강 구분"을
- * 전제로 정한 것이라 실물 모델과 맞지 않는다 — 특히 `GAS` 는 0.3m 였는데 실제 용기 뱅크는
- * 1.42m 다. 0.3m 로 두면 실린더가 납작하게 눌린 채 그려진다.
+ * 전제로 정한 것이라 실물 모델과 맞지 않는다.
  *
  * 이 값은 **형상을 스케일하는 데 쓰지 않는다.** 모델은 실치수 그대로 그리고, 이 수치는
  * 이름표를 어느 높이에 띄울지 정하는 데만 쓴다.
@@ -371,6 +365,8 @@ export const LAYOUT_OBJECT_MODEL_HEIGHTS_M: Record<string, number> = {
   SENSOR: 0.12,
   WATER: 0.023,
   DOOR: 2.10,
+  GATE: 1.00,
+  GAS: 0.20,
   CCTV: 0.15,
   ACCESS: 0.11,
   POWER: 2.20,

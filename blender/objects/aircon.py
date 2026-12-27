@@ -5,7 +5,7 @@
 규격 표의 **W 1050 × D 495 × H 1880 mm** 를 외곽으로 쓴다. 돌출부(손잡이·그릴·팬 가드)도
 전부 이 외곽 안에 넣었다 — 외곽 치수가 곧 도면 치수다.
 
-기존 항온항습기(`CRAC` → `precision_ac.py`, STULZ 1200×890×1980)를 **대체하지 않는다.**
+기존 항온항습기(`CRAC` → `blender/solid/facilities.py`, STULZ 1200×890×1980)를 **대체하지 않는다.**
 별개 종류이고 FMS 레이아웃 팔레트에 아직 없다(BATTERY·SUPPRESSION 과 같은 제안 타입).
 
 정면은 Blender -Y / glTF +Z, 원점은 바닥 중앙(z=0 이 바닥).
@@ -51,7 +51,7 @@ reset_scene()
 
 # 도면은 청사진 톤이라 색은 기존 §7 값 범위에서 고른다. 밝은 본체는 §10-4 에서
 # metallic 0.8 이 씬 노출에 하얗게 날아간다는 관찰이 있어 한 단계 낮췄다.
-shell = material('aircon_shell', srgb('#D9DDE0'), 0.70, 0.35)
+shell = material('aircon_shell', srgb('#A1A5A8'), 0.70, 0.35)
 charcoal = material('aircon_charcoal', srgb('#2A2E33'), 0.80, 0.35)
 recess = material('aircon_recess', srgb('#0E1114'), 0.10, 0.60)
 glass = material('aircon_display_glass', srgb('#0E1114'), 0.10, 0.10)

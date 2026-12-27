@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { pickServerModel, SERVER_MODEL_UNITS, toServerData, standardModelDepth, buildZoneScene } from '../../src/rackLayouts.ts'
+import { pickServerModel, SERVER_MODEL_UNITS, toServerData, buildZoneScene } from '../../src/rackLayouts.ts'
 
 test('specific vendor model survives different FMS U spans and categories', () => {
   assert.equal(pickServerModel('Dell', 2, 'PowerEdge R760', 'SERVER'), 'dell-poweredge-r760')
@@ -20,9 +20,6 @@ test('every standard U resolves to a real asset and correct nominal height', () 
     assert.ok(existsSync(new URL(`../../public/models/${model}.glb`, import.meta.url)))
   }
   assert.equal(pickServerModel(null, 12, null, 'NETWORK'), 'standard-network-10u')
-  assert.equal(standardModelDepth('standard-network-1u'), .35)
-  assert.equal(standardModelDepth('standard-network-4u'), .55)
-  assert.equal(standardModelDepth('standard-server-10u'), .8)
 })
 test('FMS metadata stays intact when an unknown model uses a standard chassis', () => {
   const asset = { id: 1, rackStartU: 3, rackEndU: 5, manufacturer: 'Juniper', modelName: 'Example', category: 'NETWORK', hasFront: true, hasRear: false }
@@ -79,9 +76,9 @@ test('standalone access reader preserves GATE and uses only supplied placement',
   const before = JSON.stringify(layout)
   const scene = buildZoneScene([], layout, [])
   assert.equal(scene.objects.length, 2)
-  assert.equal(LAYOUT_OBJECT_MODELS.GATE, undefined)
+  assert.equal(LAYOUT_OBJECT_MODELS.GATE, 'speed-gate')
   assert.equal(LAYOUT_OBJECT_MODELS.ACCESS, 'access-tag-reader')
-  assert.equal(scene.objects[0].heightM, 1.2)
+  assert.equal(scene.objects[0].heightM, 1)
   assert.equal(scene.objects[1].heightM, .11)
   assert.deepEqual(scene.objects[1].placement, { tileX: 5, tileZ: 1, dir: 'WEST', rotation: Math.PI * 1.5 })
   assert.equal(JSON.stringify(layout), before)

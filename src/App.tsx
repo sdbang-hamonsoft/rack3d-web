@@ -7,7 +7,6 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import {
   LAYOUT_OBJECT_MODELS,
   isStandardModel,
-  standardModelDepth,
   RACK_BASE_HEIGHT_M,
   RACK_UNIT_HEIGHT_M,
   SERVER_MODEL_UNITS,
@@ -121,7 +120,7 @@ const RACK_INNER_BOTTOM = RACK_BASE_HEIGHT_M
  * 랙만 안 바뀐다"로 나타나고 원인 추적이 오래 걸린다. **URL은 `useGLTF`와
  * `useGLTF.preload` 양쪽이 정확히 같아야** 프리로드가 효과를 낸다(다르면 두 번 받는다).
  */
-const MODEL_VERSION = '17'
+const MODEL_VERSION = '18'
 const SPLASH_DURATION = 3600
 const RACK_FOCUS_HEIGHT = 1.06
 const RACK_FOCUS_DISTANCE = 1.15
@@ -206,7 +205,7 @@ function sceneMetrics(grid: SceneGrid | null) {
  */
 
 /**
- * 우리 GLB 3종의 표시명 — **장비의 실제 모델명이 아니다.**
+ * 제조사별 GLB 3종의 표시명 — **장비의 실제 모델명이 아니다.**
  * FMS가 준 `modelName`/`manufacturer`가 화면에 나가는 값이고, 이 라벨은
  * "3D 형상은 무엇으로 근사했는가"를 밝힐 때만 쓴다(형상 근사 고지).
  */
@@ -232,26 +231,26 @@ function formatUnitRange(server: ServerData) {
 }
 
 /**
- * 3D 장비 앞뒤면 그림의 **출처 표기**(C7).
+ * 3D 장비 앞뒤면 모습의 **출처 표기**(C7).
  *
- * 기존 벤더 GLB에는 기본 사진이 있고 표준 GLB에는 중립 형상만 있다. netis-fms에 이 자산의
- * 실물 사진이 있으면 그것으로 덮지만(E17), 없으면 구워진 그림이 그대로 남는다 —
- * 그때 아무 말도 하지 않으면 관제자가 그 그림을 이 장비의 실물로 읽는다.
+ * GLB에는 사진이 없고 형상만 있다. netis-fms에 이 자산의
+ * 실물 사진이 있으면 그것으로 덮지만(E17), 없으면 형상이 그대로 보인다 —
+ * 그때 아무 말도 하지 않으면 관제자가 그 모습을 이 장비의 실물로 읽는다.
  *
  * ⚠️ **이 문구가 말하는 것은 "FMS에 등록되어 있다"는 사실뿐이지, "지금 화면에 붙어 있다"가
  * 아니다.** 판정 근거인 `hasFront`/`hasRear`는 u맵 메타이고, 텍스처가 실제로 붙었는지는
  * 알지 못한다 — 사진 요청은 카메라가 가까울 때만 나가고({@link AssetPhotoPlanner}), 배치가
  * 없는 랙은 3D에 그려지지도 않아 **검색으로 고르면 요청이 0건**이며, 403·404·타임아웃으로
- * 실패하면 GLB 기본 사진이 그대로 남는다. 그래서 "이 그림이 이 자산이다"라고 단언하면
+ * 실패하면 GLB 형상이 그대로 보인다. 그래서 "이 그림이 이 자산이다"라고 단언하면
  * 상시 틀리는 경로가 생긴다(C6·C7). 적용 여부까지 말하려면 `useAssetPhoto`의 성공 여부를
  * 자산별 상태로 올려 여기서 읽어야 한다 — 지금은 그 연결이 없으므로 등록 사실만 말한다.
  */
 function serverPhotoNote(server: ServerData, productName: string): string {
-  if (server.hasFront && server.hasRear) return ` 앞뒤면 실물 사진이 ${productName}에 등록되어 있습니다 — 3D에는 가까이서 볼 때 반영되고, 반영 전 그림은 이 자산의 사진이 아닙니다.`
-  if (server.hasFront) return ` 앞면 실물 사진만 ${productName}에 등록되어 있습니다 — 3D 앞면에 가까이서 볼 때 반영되고, 반영 전 앞면과 뒷면 그림은 이 자산의 사진이 아닙니다.`
-  if (server.hasRear) return ` 뒷면 실물 사진만 ${productName}에 등록되어 있습니다 — 3D 뒷면에 가까이서 볼 때 반영되고, 반영 전 뒷면과 앞면 그림은 이 자산의 사진이 아닙니다.`
+  if (server.hasFront && server.hasRear) return ` 앞뒤면 실물 사진이 ${productName}에 등록되어 있습니다 — 3D에는 가까이서 볼 때 반영되고, 반영 전 모습은 이 자산의 사진이 아닙니다.`
+  if (server.hasFront) return ` 앞면 실물 사진만 ${productName}에 등록되어 있습니다 — 3D 앞면에 가까이서 볼 때 반영되고, 반영 전 앞면과 뒷면 모습은 이 자산의 사진이 아닙니다.`
+  if (server.hasRear) return ` 뒷면 실물 사진만 ${productName}에 등록되어 있습니다 — 3D 뒷면에 가까이서 볼 때 반영되고, 반영 전 뒷면과 앞면 모습은 이 자산의 사진이 아닙니다.`
   if (isStandardModel(server.model)) return ' 실물 사진이 없어 제조사 표시 없는 표준 3D 형상을 사용합니다.'
-  return ` 앞뒤면 그림은 형상 모델에 구워진 기본 이미지입니다 — ${productName}에 이 자산의 실물 사진이 없습니다.`
+  return ` 앞뒤면은 이 기종의 기본 3D 형상입니다 — ${productName}에 이 자산의 실물 사진이 없습니다.`
 }
 
 /** 값이 없는 텍스트 필드는 지어내지 않고 `—`로 둔다(C6·C7). */
@@ -343,131 +342,59 @@ function cloneModel(scene: Group) {
 }
 
 /**
- * 장비 GLB의 사진 평면 1면(앞 또는 뒤).
- *
- * 우리 GLB 3종은 통짜 모델이 아니라 **섀시 박스 + 앞면 사진 평면 + 뒷면 사진 평면**이다
- * (실측: `DELL_Front` z=+0.3775 / `DELL_Rear` z=−0.3775, 머티리얼 `*_PhotoFront`·`*_PhotoRear`).
- * 그래서 재모델링 없이 그 머티리얼의 텍스처만 갈아끼우면 자산별 실물 사진이 된다.
+ * 장비 실물 사진을 붙일 면 1장(앞 또는 뒤). 사진이 도착하기 전에는 숨겨져 있고 GLB 형상이 보인다.
  *
  * ⚠️ 앞뒤 규약은 `rackLayouts.ts`의 `directionToRotation` 주석이 SSOT다 — **로컬 +Z가 정면**이고
- * `dir`은 정면이 향하는 방위다(§11-30). GLB의 `*_PhotoFront` 평면이 +Z에 있으므로 FRONT를
- * 그쪽에 붙이면 맞는다. E18에서 노드 실측으로 확정했으므로 다시 확인하지 않는다.
+ * `dir`은 정면이 향하는 방위다(§11-30).
  */
 type PhotoPlane = {
-  mesh: THREE.Mesh
-  material: THREE.MeshStandardMaterial
-  /** 표준 형상 위에 올리는 사진 면은 실사진을 받기 전까지 숨긴다. */
-  procedural?: boolean
-  /** 기존 벤더 GLB에 구워진 기본 사진. 표준 모델에는 없다. */
-  bakedMap: THREE.Texture | null
-  bakedEmissiveMap: THREE.Texture | null
-  /** 지오메트리 실측 폭·높이(m). 종횡비 보정의 기준값이다. */
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>
   width: number
   height: number
 }
 
-type PhotoPlanes = { front: PhotoPlane | null; rear: PhotoPlane | null }
+type PhotoPlanes = { front: PhotoPlane; rear: PhotoPlane }
 
-function toPhotoPlane(mesh: THREE.Mesh, material: THREE.MeshStandardMaterial): PhotoPlane | null {
-  mesh.geometry.computeBoundingBox()
-  const box = mesh.geometry.boundingBox
-  if (!box) return null
-  return {
-    mesh,
-    material,
-    bakedMap: material.map,
-    bakedEmissiveMap: material.emissiveMap,
-    width: box.max.x - box.min.x,
-    height: box.max.y - box.min.y,
-  }
-}
+/** 랙 마운팅 레일·U 표시(z 0.412)보다 앞. 사진이 이보다 뒤에 있으면 레일이 사진을 가린다. */
+const PHOTO_FRONT_MIN_Z = 0.419
 
 /**
- * 사진 평면 찾기 — **머티리얼 이름 접미사**로 고른다(`DELL_PhotoFront`·`C240_PhotoRear` …).
- * 모델별로 접두사가 다르고 메시 이름도 제각각(`DELL_Front`·`P_Front`)이라 접미사가 유일하게
- * 공통된 단서다. 못 찾으면 `null`이고, 그때는 이 장비에 사진을 붙이지 않는다.
+ * 장비 GLB의 앞뒤로 사진 면을 만든다. GLB에는 사진이 들어 있지 않다.
+ *
+ * 면의 위치는 형상의 실제 외곽에서 구한다 — 손잡이·전원부 같은 돌출부가 사진을 뚫고 나오지 않는다.
  */
-function findPhotoPlanes(model: Group): PhotoPlanes {
-  const planes: PhotoPlanes = { front: null, rear: null }
-  model.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return
-    const material = child.material
-    if (Array.isArray(material) || !(material instanceof THREE.MeshStandardMaterial)) return
-    if (!planes.front && material.name.endsWith('PhotoFront')) planes.front = toPhotoPlane(child, material)
-    else if (!planes.rear && material.name.endsWith('PhotoRear')) planes.rear = toPhotoPlane(child, material)
-  })
-  return planes
-}
-
-/** Standard GLBs keep their modeled faces until an actual asset photo arrives.
- * Photo surfaces sit in front of the face details and mounting rails, and are owned
- * by this instance. Rear orientation and UVs match the existing glTF photo convention.
- */
-function makeStandardPhotoPlanes(serverModel: ServerModel): PhotoPlanes {
+function makePhotoPlanes(serverModel: ServerModel, bounds: THREE.Box3): PhotoPlanes {
+  const width = 0.483
   const height = SERVER_MODEL_UNITS[serverModel] * UNIT_HEIGHT - 0.001
-  const depth = standardModelDepth(serverModel)
   const make = (front: boolean): PhotoPlane => {
-    const geometry = new THREE.PlaneGeometry(0.483, height)
+    const geometry = new THREE.PlaneGeometry(width, height)
     const uv = geometry.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
-    const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 })
-    const mesh = new THREE.Mesh(geometry, material)
-    mesh.position.z = front ? 0.419 : 0.410 - depth - 0.004
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }))
+    mesh.position.z = front ? Math.max(PHOTO_FRONT_MIN_Z, bounds.max.z + 0.002) : bounds.min.z - 0.002
     if (!front) mesh.rotation.y = Math.PI
     mesh.visible = false
-    return { mesh, material, width: 0.483, height, bakedMap: null, bakedEmissiveMap: null, procedural: true }
+    mesh.raycast = () => undefined
+    return { mesh, width, height }
   }
   return { front: make(true), rear: make(false) }
 }
 
-/**
- * 종횡비 보정 상한·하한.
- *
- * FMS 이미지(1U 기준 11.0)와 우리 사진 평면(10.01)의 차이는 약 1.10배다 —
- * 19인치가 **마운팅 이어를 포함한 패널 전폭(482.6 mm)**인 반면 GLB 평면은 섀시 본체 폭
- * (445 mm) 기준으로 구워져 있어서다(§11-14). 정상 범위는 1.10 근처인데, 세로 사진처럼
- * 엉뚱한 비율이 들어오면 평면이 랙을 뚫고 나간다. 그때는 **보정을 포기하고 1배로 둔다** —
- * 화면을 망가뜨리느니 10% 어긋난 채로 두는 편이 낫다.
- */
-const PHOTO_ASPECT_SCALE_MIN = 0.5
-const PHOTO_ASPECT_SCALE_MAX = 2
-
-/**
- * 사진 붙이기 + 종횡비 보정.
- *
- * **높이는 건드리지 않는다** — 평면의 세로는 자산의 U 점유(실데이터)에서 나온 물리 치수다.
- * 가로만 이미지 실비율에 맞춰 늘려 `가로/세로 = 이미지 가로/세로`가 되게 한다.
- * 결과는 445 mm → 약 489 mm로, 실제 랙에서 정면으로 보이는 **이어 포함 전폭**에 가까워진다
- * (평면을 다시 굽는 대신 rack3d가 흡수하기로 FMS와 합의한 방식, §11-14·§11-15).
- * 늘려서 왜곡시키는 것이 아니라 **왜곡되지 않도록** 폭을 맞추는 것이다.
- *
- * `emissiveMap`도 같이 간다 — GLB 머티리얼이 baseColor와 **같은 이미지**를 emissive(0.1)로
- * 겹쳐 쓰기 때문에, 한쪽만 바꾸면 옛 사진이 10% 세기로 비쳐 유령처럼 남는다.
- */
-function applyPhotoTexture(plane: PhotoPlane, texture: THREE.Texture, aspect: number, heightScale: number) {
-  plane.material.map = texture
-  if (plane.bakedEmissiveMap) plane.material.emissiveMap = texture
-  plane.material.needsUpdate = true
-
-  if (plane.procedural) {
-    // Contain the entire photograph within the 19-inch face; never cover adjacent rails.
-    const ratio = plane.height * heightScale * aspect / plane.width
-    plane.mesh.scale.set(Math.min(1, ratio), Math.min(1, 1 / ratio), 1)
-    plane.mesh.visible = true
-    return
-  }
-  const worldHeight = plane.height * heightScale
-  const scaleX = plane.width > 0 && worldHeight > 0 ? (worldHeight * aspect) / plane.width : 1
-  plane.mesh.scale.x = scaleX >= PHOTO_ASPECT_SCALE_MIN && scaleX <= PHOTO_ASPECT_SCALE_MAX ? scaleX : 1
+/** 사진 전체가 19인치 면 안에 들어가게 비율을 지켜 맞춘다 — 옆 레일을 덮지 않는다. */
+function applyPhotoTexture({ mesh, width, height }: PhotoPlane, texture: THREE.Texture, aspect: number, heightScale: number) {
+  mesh.material.map = texture
+  mesh.material.needsUpdate = true
+  const ratio = height * heightScale * aspect / width
+  mesh.scale.set(Math.min(1, ratio), Math.min(1, 1 / ratio), 1)
+  mesh.visible = true
 }
 
-/** 자산 사진을 떼고 GLB 기본 사진으로 되돌린다(수요 해제·언마운트). */
-function restorePhotoTexture(plane: PhotoPlane) {
-  plane.material.map = plane.bakedMap
-  plane.material.emissiveMap = plane.bakedEmissiveMap
-  plane.material.needsUpdate = true
-  plane.mesh.scale.set(1, 1, 1)
-  if (plane.procedural) plane.mesh.visible = false
+/** 자산 사진을 떼고 GLB 형상만 보이게 되돌린다(수요 해제·언마운트). */
+function restorePhotoTexture({ mesh }: PhotoPlane) {
+  mesh.material.map = null
+  mesh.material.needsUpdate = true
+  mesh.scale.set(1, 1, 1)
+  mesh.visible = false
 }
 
 /**
@@ -477,7 +404,7 @@ function restorePhotoTexture(plane: PhotoPlane) {
  * three.js 텍스처는 dispose 하지 않으면 GPU 메모리에 남아, 전산실을 오갈 때마다 쌓인다(C12).
  */
 function useAssetPhoto(
-  plane: PhotoPlane | null,
+  plane: PhotoPlane,
   assetId: number,
   view: AssetImageView,
   available: boolean,
@@ -485,7 +412,7 @@ function useAssetPhoto(
   heightScale: number,
 ) {
   useEffect(() => {
-    if (!plane || !available || !wanted) return
+    if (!available || !wanted) return
     let cancelled = false
     let texture: THREE.Texture | null = null
 
@@ -502,7 +429,7 @@ function useAssetPhoto(
         applyPhotoTexture(plane, texture, photo.aspect, heightScale)
       })
       .catch(() => {
-        // 사진이 없거나 못 받았다 — **GLB 기본 사진을 그대로 둔다.** 다른 장비 사진으로
+        // 사진이 없거나 못 받았다 — **GLB 형상을 그대로 둔다.** 다른 장비 사진으로
         // 대신 채우지 않는다(C6). 실패 사유는 화면에 내지 않는다(C8).
       })
 
@@ -536,7 +463,12 @@ function Server({
 }) {
   const modelUrl = assetUrl(`models/${server.model}.glb?v=${MODEL_VERSION}`)
   const { scene } = useGLTF(modelUrl, GLTF_USE_DRACO, GLTF_USE_MESHOPT)
-  const model = useMemo(() => cloneModel(scene), [scene])
+  const model = useMemo(() => {
+    const clone = cloneModel(scene)
+    // 포인터는 아래 투명 상자가 받는다 — 수천 삼각형을 마우스가 움직일 때마다 검사하지 않는다.
+    clone.traverse((child) => { child.raycast = () => undefined })
+    return clone
+  }, [scene])
   const [hovered, setHovered] = useState(false)
   useCursor(hovered)
 
@@ -551,18 +483,16 @@ function Server({
    * 카메라 위치·랙 방향·포커스를 보고 정하고, 여기서는 자기 자산의 결정만 구독한다.
    * 그래서 진입 즉시 전량 로딩이 구조적으로 불가능하다(랙 수십 대 × 장비 수백 대 대비).
    */
-  const photoPlanes = useMemo(() => isStandardModel(server.model)
-    ? makeStandardPhotoPlanes(server.model) : findPhotoPlanes(model), [model, server.model])
+  const bounds = useMemo(() => new THREE.Box3().setFromObject(scene), [scene])
+  const photoPlanes = useMemo(() => makePhotoPlanes(server.model, bounds), [server.model, bounds])
   useEffect(() => {
-    for (const plane of [photoPlanes.front, photoPlanes.rear]) {
-      if (plane?.procedural) model.add(plane.mesh)
-    }
+    const meshes = [photoPlanes.front.mesh, photoPlanes.rear.mesh]
+    model.add(...meshes)
     return () => {
-      for (const plane of [photoPlanes.front, photoPlanes.rear]) {
-        if (!plane?.procedural) continue
-        model.remove(plane.mesh)
-        plane.mesh.geometry.dispose()
-        plane.material.dispose()
+      model.remove(...meshes)
+      for (const mesh of meshes) {
+        mesh.geometry.dispose()
+        mesh.material.dispose()
       }
     }
   }, [model, photoPlanes])
@@ -582,7 +512,11 @@ function Server({
     >
       <mesh position={[0, 0, 0.59]}>
         <boxGeometry args={[0.56, server.units * UNIT_HEIGHT + 0.024, 0.06]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial visible={false} />
+      </mesh>
+      <mesh position={[0, 0, (bounds.min.z + bounds.max.z) / 2]}>
+        <boxGeometry args={[0.483, server.units * UNIT_HEIGHT, bounds.max.z - bounds.min.z]} />
+        <meshBasicMaterial visible={false} />
       </mesh>
       <primitive object={model} scale={[1, heightScale, 1]} />
       {/*
@@ -605,8 +539,8 @@ function Server({
         </Html>
       )}
       {(selected || hovered) && (
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[0.53, server.units * UNIT_HEIGHT + 0.025, 0.76]} />
+        <mesh position={[0, 0, (bounds.min.z + bounds.max.z) / 2]}>
+          <boxGeometry args={[0.53, server.units * UNIT_HEIGHT + 0.025, bounds.max.z - bounds.min.z + 0.02]} />
           <meshBasicMaterial color="#47d4ff" wireframe transparent opacity={selected ? 0.9 : 0.45} toneMapped={false} />
         </mesh>
       )}
@@ -724,7 +658,7 @@ function LayoutObjectBox({
  * 물리 치수(1200×890mm)는 전산실 타일이 600mm든 1000mm든 그대로다. 1타일 규약(§11-31 ②)은
  * "몇 칸을 점유하는가"에 대한 것이지 형상 크기가 아니다.
  *
- * ⚠️ **받침대는 폭이 타일 한 칸이라, 타일보다 넓은 모델(항온항습기·가스 소화 설비) 아래서는
+ * ⚠️ **받침대는 폭이 타일 한 칸이라, 타일보다 넓은 모델(항온항습기·에어컨·배전반) 아래서는
  * 가려서 안 보인다.** 그래도 넣는 것은 타일보다 좁은 모델에서 팔레트 색이 드러나기 때문이고,
  * 어느 경우든 **색의 최종 보증은 이름표 칩**이다(아래 `Html`의 테두리·점이 같은 색을 쓴다).
  * 받침대를 모델 폭에 맞춰 늘리면 FMS 가 배정한 칸이 어디인지가 흐려진다 — 그건 잃으면 안 된다.
@@ -796,7 +730,7 @@ function LayoutObjectMesh({
   const footprint = Math.max(0.12, tileSize * 0.84)
   const model = LAYOUT_OBJECT_MODELS[object.type]
   // Illustrative installation height; FMS supplies no per-object mounting elevation.
-  const elevation = (object.type === 'SENSOR' || object.type === 'ACCESS') ? 1.2 : object.type === 'CCTV' ? 2.2 : object.type === 'FIRE' ? 2.2 : 0
+  const elevation = (object.type === 'SENSOR' || object.type === 'ACCESS' || object.type === 'GAS') ? 1.2 : object.type === 'CCTV' ? 2.2 : object.type === 'FIRE' ? 2.2 : 0
   const box = <LayoutObjectBox color={object.color} heightM={heightM} footprint={footprint} />
 
   return (
@@ -1357,8 +1291,8 @@ function DataCenterScene({
     <>
       <color attach="background" args={[lightTheme ? '#d5e0e9' : '#071019']} />
       <fog attach="fog" args={[lightTheme ? '#d5e0e9' : '#071019', metrics.span * 1.1, metrics.span * 2.6]} />
-      <ambientLight intensity={lightTheme ? 1.45 : 1.7} color="#b9d8f3" />
-      <hemisphereLight args={['#e5f4ff', lightTheme ? '#728191' : '#425269', lightTheme ? 1.8 : 2.1]} />
+      <ambientLight intensity={lightTheme ? 0.73 : 0.85} color="#b9d8f3" />
+      <hemisphereLight args={['#e5f4ff', lightTheme ? '#728191' : '#425269', lightTheme ? 1.08 : 1.26]} />
       {/*
         태양광 — 위치·겨냥점·그림자 프러스텀 전부 ZONE 중심에서 파생한다.
         `shadow-camera-near/far`는 three.js 기본값(0.5 / 500)을 그대로 둔다. 정사영 그림자 카메라의
@@ -1369,7 +1303,7 @@ function DataCenterScene({
       <directionalLight
         position={[metrics.sun.x, metrics.sun.y, metrics.sun.z]}
         target={sunTarget}
-        intensity={3.2}
+        intensity={3.84}
         color="#e8f4ff"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -1379,13 +1313,13 @@ function DataCenterScene({
         shadow-camera-top={metrics.shadowExtent}
         shadow-camera-bottom={-metrics.shadowExtent}
       />
-      {/* 천장 소프트박스 — 바닥 중심 위에서 바닥 크기의 80%를 덮는다. */}
+      {/* 천장 소프트박스 — 바닥 중심 위에서 바닥 크기의 80%를 덮는다. 세게 올리면 흰 설비 윗면이 하얗게 날아간다. */}
       <rectAreaLight
         position={[metrics.centerX, 4.8, metrics.centerZ]}
         rotation={[-Math.PI / 2, 0, 0]}
         width={metrics.floorWidth * 0.8}
         height={metrics.floorDepth * 0.8}
-        intensity={9}
+        intensity={2.7}
         color="#d8efff"
       />
       {/* 앞쪽(전체 보기 카메라 쪽) 키 라이트 — 바닥 앞 경계 바로 바깥. */}
@@ -1393,7 +1327,7 @@ function DataCenterScene({
       {/* 좌·우 필 라이트 — 중심 기준 대칭이라 ZONE이 바뀌어도 한쪽만 어두워지지 않는다. */}
       <pointLight position={[metrics.centerX - metrics.floorWidth * 0.42, 2.2, metrics.centerZ]} intensity={8} distance={metrics.span * 0.95} decay={1.7} color="#6bc8ff" />
       <pointLight position={[metrics.centerX + metrics.floorWidth * 0.42, 2.2, metrics.centerZ]} intensity={8} distance={metrics.span * 0.95} decay={1.7} color="#8dd8ff" />
-      <Environment resolution={256}>
+      <Environment resolution={256} environmentIntensity={1.5}>
         <Lightformer intensity={2.2} color="#dceeff" position={[0, 5, -4]} scale={[10, 4, 1]} />
         <Lightformer intensity={1.8} color="#8dccff" position={[-5, 2, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
         <Lightformer intensity={1.6} color="#ffffff" position={[6, 1, 4]} rotation={[0, -Math.PI / 2, 0]} scale={[5, 2, 1]} />

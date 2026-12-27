@@ -7,12 +7,14 @@ const root = document.querySelector('main')
 const select = document.querySelector('#model')
 const status = document.querySelector('#status')
 const entries = [
-  ['objects/aircon', '에어컨 · DC-AC-1200'], ['objects/ups', 'UPS'], ['objects/temperature-humidity-sensor', '온습도센서'],
+  ['objects/precision-ac', '항온항습기'], ['objects/aircon', '에어컨 · DC-AC-1200'], ['objects/ups', 'UPS'], ['objects/temperature-humidity-sensor', '온습도센서'],
   ['objects/battery-rack', '배터리랙'], ['objects/gas-suppression', '가스소화설비'],
   ['objects/distribution-board', '배전반 · SD-DB'], ['objects/seismic-sensor', '지진감지 · SD-DTS'],
   ['objects/fire-detector', '화재감지 · SD-FDS'], ['objects/access-tag-reader', '출입태깅기 · SD-ATR'],
   ['objects/cctv', 'CCTV · Standard SD-CCTV'],
   ['objects/door', '도어 + 접점센서'], ['objects/water-leak-sensor', '누수감지'],
+  ['objects/speed-gate', '출입게이트'], ['objects/gas-detector', '가스감지'],
+  ['dell-poweredge-r760', 'Dell PowerEdge R760'], ['hpe-proliant-dl360-gen11', 'HPE ProLiant DL360 Gen11'], ['cisco-ucs-c240-m7', 'Cisco UCS C240 M7'],
   ...['server', 'network'].flatMap(kind => Array.from({ length: 10 }, (_, i) =>
     [`standard-${kind}-${i + 1}u`, `${kind === 'server' ? '표준서버' : '표준네트워크'} ${i + 1}U`])),
 ]
@@ -61,7 +63,7 @@ async function load() {
   status.textContent = '불러오는 중…'
   document.body.dataset.loaded = ''
   try {
-    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${select.value}.glb?v=16`)
+    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${select.value}.glb?v=18`)
     if (id !== ticket) { dispose(gltf.scene); return }
     if (current) { scene.remove(current); dispose(current) }
     current = gltf.scene

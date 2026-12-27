@@ -60,10 +60,12 @@ for (const path of process.argv.slice(2)) {
           : json.accessors[prim.attributes.POSITION].count
         tris += count / 3
         const pos = json.accessors[prim.attributes.POSITION]
+        // 정점을 16비트로 줄인 GLB(`blender/solid`)는 min/max 도 정수라 -1~1 로 되돌린다.
+        const unit = pos.normalized ? { 5120: 127, 5122: 32767 }[pos.componentType] : 1
         if (pos.min && pos.max) {
           for (let i = 0; i < 3; i += 1) {
-            const lo = pos.min[i] * nextScale[i] + nextOffset[i]
-            const hi = pos.max[i] * nextScale[i] + nextOffset[i]
+            const lo = pos.min[i] / unit * nextScale[i] + nextOffset[i]
+            const hi = pos.max[i] / unit * nextScale[i] + nextOffset[i]
             min[i] = Math.min(min[i], lo, hi)
             max[i] = Math.max(max[i], lo, hi)
           }

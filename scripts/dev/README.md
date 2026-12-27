@@ -166,7 +166,7 @@ Chrome DevTools Protocol을 직접 쓰는 최소 클라이언트(의존성 0).
 
 ## 표준 모델 검수 (2026-09-11)
 
-개발 서버의 `/rack3d/scripts/dev/model-catalog.html`에서 UPS와 설비 5종,
+개발 서버의 `/rack3d/scripts/dev/model-catalog.html`에서 설비 전체와 벤더 서버 3종,
 표준서버/네트워크 각 1~10U를 선택해 앞·뒤·전체로 돌려볼 수 있다. FMS 인증이나
 스텁 없이도 GLB 검수는 가능하다. 앱 통합 검수는 기존처럼 FMS 스텁을 띄운다.
 이 검수 페이지는 개발 도구이며 프로덕션 빌드/배포에는 포함되지 않는다.

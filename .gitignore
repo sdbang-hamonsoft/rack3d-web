@@ -31,7 +31,7 @@ dist-ssr
 bot.sh
 
 # Blender 스크립트 캐시
-blender/objects/__pycache__/
+blender/**/__pycache__/
 # 검수용 프리뷰 렌더 — `blender/objects/_preview.py` 로 언제든 다시 뽑는다.
 # 재생성되는 4MB 짜리 PNG 를 저장소에 쌓지 않는다(레퍼런스 원본은 artifacts/reference/ 에 남긴다).
 artifacts/renders/
