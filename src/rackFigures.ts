@@ -330,6 +330,25 @@ export function severityLabel(severity: RackSeverity): string {
   return severityLabels[severity] ?? severity
 }
 
+/**
+ * 랙 상세의 판정 표시.
+ *
+ * ⚠️ **FMS 는 센서가 없거나 한 번도 수집하지 못한 랙에도 `NORMAL` 을 준다**(`RackMapService`). 그때는
+ * `collectedAt` 이 null 이므로 정상이 아니라 `미수집` 으로 적는다 — 모르는 상태를 초록으로 칠하지 않는다.
+ * 경보 등급은 수신 시각이 없어도 그대로 보인다.
+ */
+export function rackStateDisplay(facts: Pick<RackSummary, 'severity' | 'collectedAt'> | null): {
+  tone: 'healthy' | 'attention' | 'unknown'
+  badge: string
+  severity: string
+} {
+  if (!facts) return { tone: 'unknown', badge: NO_VALUE, severity: NO_VALUE }
+  const label = severityLabel(facts.severity)
+  if (facts.severity !== 'NORMAL') return { tone: 'attention', badge: label, severity: label }
+  if (!facts.collectedAt) return { tone: 'unknown', badge: '미수집', severity: '미수집' }
+  return { tone: 'healthy', badge: 'HEALTHY', severity: label }
+}
+
 // ── 장치 이름표 아래 상태 정보 (netis-fms E76) ─────────────────────────────────────
 
 /** FMS 시설종합현황 핀(`facilityPins.ts`)과 같은 문구. 값이 없는 줄은 뺀다. */

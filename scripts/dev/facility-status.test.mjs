@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildZoneScene, objectLabel, parseFacilityStatuses, toObjectAsset } from '../../src/rackLayouts.ts'
-import { facilityLabelStatus } from '../../src/rackFigures.ts'
+import { facilityLabelStatus, rackStateDisplay } from '../../src/rackFigures.ts'
 
 const asset = { assetId: 9, name: '온습도 #1', monitoringType: 'TH' }
 const object = (o) => ({ id: 1, type: 'SENSOR', x: 1, z: 1, dir: 'NORTH', label: '', rack: null, asset: null, ...o })
@@ -13,6 +13,19 @@ const label = (monitoringType, s, feedFailed = false) => facilityLabelStatus({ a
 test('the requested example renders line for line', () => {
   const crac = status({ severity: 'CRITICAL', metrics: [metric('operating_state', '송풍, 냉방'), metric('temp', 22.8), metric('humidity', 22.9), metric('alm_filter', true), metric('alm_sensor', false)] })
   assert.deepEqual(label('HVAC', crac), { tone: 'danger', prefix: '⚠️ [경보] ', lines: ['상태: 송풍, 냉방', '22.8 °C / 22.9 %', '접점 경보 1건'] })
+})
+
+test('a rack that never reported is not shown as healthy', () => {
+  const at = '2026-11-03T03:12:40Z'
+  assert.deepEqual(rackStateDisplay({ severity: 'NORMAL', collectedAt: at }), { tone: 'healthy', badge: 'HEALTHY', severity: '정상' })
+  for (const collectedAt of [null, undefined, '']) {
+    assert.deepEqual(rackStateDisplay({ severity: 'NORMAL', collectedAt }), { tone: 'unknown', badge: '미수집', severity: '미수집' })
+  }
+  // 경보는 수신 시각이 없어도 숨기지 않는다.
+  for (const [severity, label] of [['CAUTION', '주의'], ['MAJOR', '경고'], ['CRITICAL', '심각'], ['NEW_GRADE', 'NEW_GRADE']]) {
+    assert.deepEqual(rackStateDisplay({ severity, collectedAt: null }), { tone: 'attention', badge: label, severity: label })
+  }
+  assert.equal(rackStateDisplay(null).tone, 'unknown')
 })
 
 test('only the E76 contract counts as a link', () => {

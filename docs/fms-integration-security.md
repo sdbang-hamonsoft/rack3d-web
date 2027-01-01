@@ -1925,3 +1925,13 @@ netis-ipmpls 도 rack3d 를 이미지째 함께 설치한다. 인증 주소가 `
 - 배포 전 임시 컨테이너: `nginx -t` 통과, `/rack3d/runtime-config.json` 200 `no-store`, 파일을 치우면 404 `no-store`(§11-58 의 남은 확인 완료), GLB 39개가 저장소와 같음.
 - 라이브: `index.html`·CSS·JS·`runtime-config.json` 의 sha256 이 파드 안 파일과 같고 GLB 39개가 저장소와 같다. 첫 화면은 로그인 안내까지 정상.
 - 못 본 것: 로그인한 실제 전산실 화면, 저사양 PC, trivy(buru-ext 에 없음 — FMS 조립 쪽에서 확인).
+
+## 11-60. 측정값을 받은 적 없는 랙은 `미수집` (2027-01-01, netis-ipmpls 요청) — 미배포
+
+FMS 는 모니터링 자산이 없거나 한 번도 수집하지 못한 랙에도 `severity: NORMAL` 을 준다. 지금까지 랙 상세는 이를 초록 `HEALTHY` 로 보여 줬다.
+
+- **표시 조건** (`rackStateDisplay`, `src/rackFigures.ts`): NORMAL 이 아니면 그 등급 그대로 → NORMAL 이고 `collectedAt` 이 없으면 `미수집`(회청색) → 나머지 `HEALTHY`/`정상`. 랙 정보를 아직 못 받았을 때의 `—` 도 초록에서 회청색으로 바꿨다.
+- **적용 자리**: 랙 상세의 상태 배지와 SEVERITY 칸. 3D 랙·경보 목록·집계는 NORMAL 이 아닌 랙만 표시하므로 바뀌지 않는다. 설비 이름표는 §11-45-1 부터 같은 규칙이다.
+- **FMS 응답 확인**(`RackMapService` 코드, 읽기만): `collectedAt` = 랙 안 모니터링 자산의 `max(last_sampled_at)`. 수신 이력이 없으면 null 이고 다른 값으로 채우지 않는다.
+- 랙 단위 최댓값이라, 센서 여러 대 중 하나라도 수집했으면 나머지가 미수집이어도 `HEALTHY` 다.
+- 확인: 단위 시험 1건 추가(전체 69개 통과), 스텁 화면에서 랙 5대를 어두운·밝은 테마로 확인. 실 FMS 화면은 배포 뒤 확인.

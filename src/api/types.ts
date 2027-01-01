@@ -64,7 +64,8 @@ export type RackSeverity = 'NORMAL' | 'CAUTION' | 'MAJOR' | 'CRITICAL'
  * - `rackUnits`: NULL = 랙 크기 미설정(초과 판정 안 함, E16 정합)
  * - `temp`/`humidity`: 랙에 TH 자산이 없으면 null
  * - `powerKw`: 랙에 DPM 자산이 없으면 null
- * - `collectedAt`: 모니터링 상태 행이 없으면 null (ISO-8601 문자열)
+ * - `collectedAt`: 한 번도 수집하지 못했거나 모니터링 자산이 없으면 null (ISO-8601 문자열)
+ * - `severity`: 그런 랙에도 `NORMAL` 이 온다 → 표시는 `rackStateDisplay` 를 거쳐 `미수집` 으로 한다
  */
 export type RackSummary = {
   locationId: number

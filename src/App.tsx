@@ -47,6 +47,7 @@ import {
   rackAvailableUnits,
   rackOccupancyPercent,
   facilityLabelStatus,
+  rackStateDisplay,
   severityLabel,
   severityToneColors,
   severityTones,
@@ -2770,6 +2771,7 @@ function App() {
     ? displayRackAssetCount(zoneAggregate.rackAssetCount, zoneAggregate.mountedAssetCount)
     : null
   const focusedRackFacts = focusedRack ? rackFactsById.get(focusedRack.id) ?? null : null
+  const focusedRackState = rackStateDisplay(focusedRackFacts)
   const focusedRackOccupancy = rackOccupancyPercent(focusedRackFacts)
   const focusedRackAvailable = rackAvailableUnits(focusedRackFacts)
   /**
@@ -3085,11 +3087,7 @@ function App() {
               <div className="rack-focus-heading">
                 <strong className="rack-focus-name">RACK {focusedRack.label}</strong>
                 {/* 판정은 FMS 원값(severity)이 SSOT다. 로컬 서버 상태는 u맵 미연동이라 항상 0이었다. */}
-                <span className={focusedRackFacts && focusedRackFacts.severity !== 'NORMAL' ? 'rack-state attention' : 'rack-state healthy'}>
-                  <i /> {focusedRackFacts
-                    ? (focusedRackFacts.severity === 'NORMAL' ? 'HEALTHY' : severityLabel(focusedRackFacts.severity))
-                    : NO_VALUE}
-                </span>
+                <span className={`rack-state ${focusedRackState.tone}`}><i /> {focusedRackState.badge}</span>
               </div>
               <span className="rack-focus-meta">
                 {focusedRack.placement
@@ -3204,9 +3202,9 @@ function App() {
                       <small> kW</small>
                     </strong>
                   </div>
-                  <div className={focusedRackFacts && focusedRackFacts.severity !== 'NORMAL' ? 'alert' : ''}>
+                  <div className={focusedRackState.tone === 'attention' ? 'alert' : ''}>
                     <span>SEVERITY</span>
-                    <strong>{focusedRackFacts ? severityLabel(focusedRackFacts.severity) : NO_VALUE}</strong>
+                    <strong>{focusedRackState.severity}</strong>
                   </div>
                 </div>
                 <p className="rack-source-note">

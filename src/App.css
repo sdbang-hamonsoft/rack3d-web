@@ -62,6 +62,8 @@
 .rack-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid #245f45; border-radius: 2px; background: #0a2a1b; color: #31df7a; font: 700 7px/1 ui-monospace, monospace; letter-spacing: .08em; }
 .rack-state i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .rack-state.attention { border-color: #79572a; background: #2b200b; color: #ffc247; }
+.rack-state.unknown { border-color: #3a4a5c; background: #141f2b; color: #9fb4c7; }
+.rack-state.unknown i { box-shadow: none; }
 .rack-capacity, .rack-health, .rack-equipment { margin-top: 18px; padding-top: 15px; border-top: 1px solid #26384b; }
 .rack-section-heading { display: flex; align-items: flex-end; justify-content: space-between; }
 .rack-section-heading > span, .rack-subtitle { margin: 0; color: #5d778d; font: 700 8px/1 ui-monospace, monospace; letter-spacing: .15em; }
